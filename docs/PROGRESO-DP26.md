@@ -61,7 +61,15 @@ El respaldo JSON quedó en el contenedor de la sesión (efímero); el durable es
 - **Las hojas del corte dicen «Sin conteo»**, y el PDF de Registros ya muestra el esperado guardado de un corte sin conteo.
 - **Pruebas:** unitarias del día de trabajo (04:59/05:00, medianoche, varios días, cruce de mes y año); integración contra Postgres
   (rechazo sin escribir nada, corte con mesa viva, PIN de un solo uso, diferencia nula, configuración), con mutación; Playwright con
-  dedo a 1024×768 (`corte-pendiente.spec.ts`). Suite unitaria completa: 6,539 en verde. Puertas locales de `pnpm verify` en verde.
+  dedo a 1024×768 (`corte-pendiente.spec.ts`). Suite unitaria completa: 6,539 en verde; integración completa (base nueva migrada
+  desde cero hasta la 204): 1,268 en verde. Puertas locales de `pnpm verify` en verde, y las e2e de caja, cobro, corte y
+  configuración (10 de 11; la otra, abajo).
+- **Revisión independiente** del diff: ningún camino de cobro se salta el candado y el corte sin conteo no se puede usar con la caja
+  de hoy, sin PIN o con el PIN repetido. De ahí salió un arreglo: una zona horaria que `Intl` no entiende ya no rompe el cobro ni el
+  corte (cae en la del negocio). Quedan, con su mensaje claro, dos frenos del corte de toda la sucursal: notas de mostrador por
+  cobrar y pedidos cobrados sin entregar en la fila de barra.
+- **Ojo para otros negocios:** quien abre caja antes de las 05:00 debe mover la «Hora en que cambia el día»; si no, a las 05:00 su
+  caja queda como de ayer. Don Poncho (abre ~09:00, cierra ~01:30) no se ve afectado.
 - **Falla anterior, no de DP-26:** `tactil-corte.spec.ts` («las dos cajas miden lo mismo») falla igual en `main` limpio (110.8 px):
   en 1280 de ancho los dos campos van uno debajo del otro.
 
