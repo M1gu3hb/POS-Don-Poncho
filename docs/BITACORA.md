@@ -1691,4 +1691,5 @@ Miguel, en el restaurante el día de la entrega. Sin migraciones; no cambia dine
 - **Parte B (código):** una caja de un día de trabajo anterior (05:00 CDMX) no cobra hasta su corte; corte sin conteo con PIN de mando
   de un solo uso; el corte de la caja vieja no espera a las mesas de hoy. DP-D232. Sin migración.
 - **Parte C:** H1 NO se activó (el comando guarda la hora del servidor, exige un dueño de plataforma activo y el 5432). DP-D233.
+- PR #64 en verde y en `main` (`b9a524f`); desplegado el 28-11 a las 13:30:52 de la CDMX, sin errores y cobrando después.
 - Para retomar: si el contexto se compacta, se relee `docs/PROGRESO-DP26.md` primero.

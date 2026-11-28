@@ -73,6 +73,16 @@ El respaldo JSON quedó en el contenedor de la sesión (efímero); el durable es
 - **Falla anterior, no de DP-26:** `tactil-corte.spec.ts` («las dos cajas miden lo mismo») falla igual en `main` limpio (110.8 px):
   en 1280 de ancho los dos campos van uno debajo del otro.
 
+## El PR y el despliegue
+
+- **PR #64** (`M1gu3hb/POS-Don-Poncho`), CI 10 de 10 en verde (formato, lint, tipos, pruebas y build; contratos y mutaciones;
+  permisos y aislamiento; jornadas completas de caja y de restaurante; adopción; dependencias), sin conflictos. Merge `b9a524f`.
+  En el CI se corrigió una cosa: la etiqueta `PANTALLA · restaurante · cobro` se había ido a la línea 61 (`verify:cobertura`).
+- **Desplegado el 28-11-2026 a las 13:30:52 de la CDMX** (`dpl_CAb1PKDjHU7BHBHYMjnsecvU69Qr`, READY). Miguel avisado antes.
+  Reversa disponible: `dpl_9wSqydM7ccaVjMEGJSoyMdC5YFSi` (DP-25).
+- **Después del despliegue (sólo lectura):** cero errores de ejecución en Vercel; un cobro nuevo entró a la caja de hoy a las 13:35;
+  la caja de hoy cuenta como de hoy (sin pendiente) y el candado no rechazó nada. Ale no había registrado aún el «Depósito» del fondo.
+
 ## Parte C · H1 (DP-D233)
 
 **No se activó.** `operacion-real.mjs` guarda la hora del servidor (no puede dejar «28-11 00:00»), exige un dueño activo que sea
