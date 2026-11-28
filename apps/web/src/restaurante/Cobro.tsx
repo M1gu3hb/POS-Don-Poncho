@@ -28,11 +28,7 @@ import {
 import { useEffect, useEffectEvent, useState } from 'react';
 
 import { AvisoDeCortePendiente } from '~/caja/AvisoDeCortePendiente';
-import {
-  esCajaPendienteDeCorte,
-  leerPendienteDeCorte,
-  type PendienteDeCorte,
-} from '~/caja/corte-pendiente.ts';
+import { esCajaPendienteDeCorte, leerPendienteDeCorte } from '~/caja/corte-pendiente.ts';
 import { consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { AvisoSinConexion, useEnLinea } from '~/cliente/en-linea';
@@ -225,7 +221,7 @@ export function Cobro({
    */
   const [cajaPendiente, setCajaPendiente] = useState<{
     readonly mensaje: string;
-    readonly pendiente: PendienteDeCorte | null;
+    readonly pendiente: ReturnType<typeof leerPendienteDeCorte>;
   } | null>(null);
   /** La lectura de la cuenta falló: sin cuenta no hay nada que cobrar. */
   const [falloDeCarga, setFalloDeCarga] = useState<string | null>(null);
