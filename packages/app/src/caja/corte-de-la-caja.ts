@@ -6,6 +6,11 @@ import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
 import { guardarConfiguracionParcial } from '../puente/configuracion.ts';
+import {
+  CLAVE_HORA_CAMBIO_DE_DIA,
+  esHoraCambioDeDia,
+  horaCambioDeDia,
+} from '@morphiqpos/domain/tiempo';
 
 /**
  * LOS DOS AJUSTES DEL CORTE DE LA CAJA (DP-21 · Bloque 20 · dinero y datos).
@@ -27,11 +32,21 @@ export const TASA_MAXIMA_EN_PUNTOS_BASE = 1_000;
 export interface AjustesDelCorte {
   readonly mostrarCostosACaja: boolean;
   readonly comisionTerminalBp: number | null;
+  /**
+   * DP-26 · «HH:MM» local en que empieza el día de trabajo (`hora_cambio_de_dia`, 05:00 por
+   * omisión): una caja abierta en un día de trabajo anterior no cobra hasta su corte.
+   */
+  readonly horaCambioDeDia: string;
 }
 
 export const entradaFijarAjustesDelCorte = z.strictObject({
   mostrarCostosACaja: z.boolean(),
   comisionTerminalBp: z.number().int().min(0).max(TASA_MAXIMA_EN_PUNTOS_BASE).nullable(),
+  /** DP-26 · Opcional: sin él, la hora de cambio de día se queda como estaba. */
+  horaCambioDeDia: z
+    .string()
+    .refine(esHoraCambioDeDia, 'La hora en que cambia el día va como HH:MM (por ejemplo 05:00).')
+    .optional(),
 });
 
 /** Lo que dice el documento; lo que falte o no se entienda: el cajero no ve costos y no hay tasa. */
@@ -42,6 +57,7 @@ export function ajustesDelCorteEn(valores: unknown): AjustesDelCorte {
       : {};
   const tasa = doc[CLAVE_COMISION_DE_LA_TERMINAL];
   return {
+    horaCambioDeDia: horaCambioDeDia(doc[CLAVE_HORA_CAMBIO_DE_DIA]),
     mostrarCostosACaja: doc[CLAVE_COSTOS_A_CAJA] === true,
     comisionTerminalBp:
       typeof tasa === 'number' &&
@@ -81,11 +97,19 @@ export const fijarAjustesDelCorte = definirComando<
         {
           [CLAVE_COSTOS_A_CAJA]: entrada.mostrarCostosACaja,
           [CLAVE_COMISION_DE_LA_TERMINAL]: entrada.comisionTerminalBp,
+          ...(entrada.horaCambioDeDia === undefined
+            ? {}
+            : { [CLAVE_HORA_CAMBIO_DE_DIA]: entrada.horaCambioDeDia }),
         },
         { desdeComando: true },
       ),
     );
-    ctx.auditar({ entidadId: null, payload: { antes, despues: entrada } });
-    return entrada;
+    const despues: AjustesDelCorte = {
+      mostrarCostosACaja: entrada.mostrarCostosACaja,
+      comisionTerminalBp: entrada.comisionTerminalBp,
+      horaCambioDeDia: entrada.horaCambioDeDia ?? antes.horaCambioDeDia,
+    };
+    ctx.auditar({ entidadId: null, payload: { antes, despues } });
+    return despues;
   },
 });

@@ -183,6 +183,38 @@ describe('las reglas del corte', () => {
     expect(dejado?.fuerte).toBe(true);
   });
 
+  it('DP-26 · un corte SIN conteo no dice «$0.00 contado»: dice «Sin conteo», con su esperado', () => {
+    const base = hoja(RESTAURANTE);
+    const sinConteo = {
+      ...base,
+      sesion: {
+        ...base.sesion,
+        contadoCentavos: '0',
+        diferenciaCentavos: null,
+        retiradoCentavos: null,
+        esperadoCentavos: '2377650',
+      },
+    };
+    const doc = documentoDelCorte(sinConteo);
+    expect(celda(doc.secciones, 'Apertura y fondo', 'Efectivo esperado')?.valor).toEqual({
+      tipo: 'dinero',
+      centavos: 2_377_650,
+    });
+    for (const etiqueta of ['Efectivo contado', 'Diferencia de efectivo']) {
+      expect(celda(doc.secciones, 'Apertura y fondo', etiqueta)?.valor).toEqual({
+        tipo: 'texto',
+        texto: 'Sin conteo',
+      });
+    }
+    // Uno contado que cuadra en cero sigue diciendo sus números.
+    expect(
+      celda(documentoDelCorte(base).secciones, 'Apertura y fondo', 'Efectivo contado')?.valor,
+    ).toEqual({
+      tipo: 'dinero',
+      centavos: 480_000,
+    });
+  });
+
   it('sin decir cuánto se dejó, el documento no inventa un cero', () => {
     const base = hoja(RESTAURANTE);
     const doc = documentoDelCorte({ ...base, sesion: { ...base.sesion, retiradoCentavos: null } });

@@ -9,6 +9,8 @@ describe('ajustesDelCorteEn', () => {
       expect(ajustesDelCorteEn(valores)).toEqual({
         mostrarCostosACaja: false,
         comisionTerminalBp: null,
+        // DP-26 · el día de trabajo cambia a las 05:00 si nadie dijo otra cosa.
+        horaCambioDeDia: '05:00',
       });
     }
   });
@@ -17,7 +19,10 @@ describe('ajustesDelCorteEn', () => {
     expect(ajustesDelCorteEn({ mostrar_costos_a_caja: true, comision_terminal_bp: 360 })).toEqual({
       mostrarCostosACaja: true,
       comisionTerminalBp: 360,
+      horaCambioDeDia: '05:00',
     });
+    expect(ajustesDelCorteEn({ hora_cambio_de_dia: '06:30' }).horaCambioDeDia).toBe('06:30');
+    expect(ajustesDelCorteEn({ hora_cambio_de_dia: '25:00' }).horaCambioDeDia).toBe('05:00');
     for (const mala of [-1, 1_001, 3.6, '360', null]) {
       expect(ajustesDelCorteEn({ comision_terminal_bp: mala }).comisionTerminalBp).toBeNull();
     }
@@ -36,6 +41,14 @@ describe('entradaFijarAjustesDelCorte', () => {
     }
     for (const mala of [1_001, -1, 3.6, '360']) {
       expect(acepta({ ...bien, comisionTerminalBp: mala }), String(mala)).toBe(false);
+    }
+  });
+
+  it('DP-26 · la hora en que cambia el día es opcional y va como HH:MM', () => {
+    expect(acepta({ ...bien, horaCambioDeDia: '05:00' })).toBe(true);
+    expect(acepta({ ...bien, horaCambioDeDia: '23:59' })).toBe(true);
+    for (const mala of ['5:00', '24:00', '05:60', 'cinco', 5]) {
+      expect(acepta({ ...bien, horaCambioDeDia: mala }), String(mala)).toBe(false);
     }
   });
 

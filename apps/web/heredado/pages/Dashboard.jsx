@@ -32,6 +32,7 @@ import {
 import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
 import { TOPE_DE_VENTAS_DEL_DIA } from '~/tablero/dia-del-negocio';
 import { useInicioDelDia } from '~/tablero/use-inicio-del-dia';
+import { AvisoDeCajaSinCortar } from '~/tablero/AvisoDeCajaSinCortar';
 import { AvisoDelTopeDeVentas } from '~/tablero/AvisoDelTopeDeVentas';
 import { delDia } from '~/tablero/del-dia';
 import CorteHistorialList from '@/components/cortes/CorteHistorialList';
@@ -289,6 +290,17 @@ export default function Dashboard() {
         }
       />
 
+      {/* DP-26 · La caja de un día anterior sin cortar: arriba, junto a los avisos del tablero. */}
+      <AvisoDeCajaSinCortar
+        visible={puedeVerLaSerie}
+        accion={
+          <Link to="/caja">
+            <Button size="sm" className="min-h-[max(2.75rem,var(--altura-control))]">
+              Ir a la Caja
+            </Button>
+          </Link>
+        }
+      />
       <AvisoDelTopeDeVentas recibidas={Array.isArray(ventas) ? ventas.length : 0} />
       <RecetasPendientes />
 

@@ -44,7 +44,14 @@ export const VIGENCIA_AUTORIZACION_SEGUNDOS = 120;
  * revés; sin `para` es la de descuento, como las firmadas antes.
  */
 /** DP-25 · `ver_pin`: el dueño teclea SU PIN para ver el de otra persona (`ver-el-pin.ts`). */
-export type ParaQueSeAutoriza = 'descuento' | 'cancelacion' | 'retiro' | 'cajon' | 'ver_pin';
+export type ParaQueSeAutoriza =
+  | 'descuento'
+  | 'cancelacion'
+  | 'retiro'
+  | 'cajon'
+  | 'ver_pin'
+  // DP-26 · El corte de una caja que se quedó abierta de otro día SIN contar el efectivo.
+  | 'corte_sin_conteo';
 
 export interface PeticionDeSupervisor {
   readonly organizacionId: string;
@@ -127,7 +134,8 @@ function esCarga(valor: unknown): valor is CargaDeAutorizacion {
       v['para'] === 'cancelacion' ||
       v['para'] === 'retiro' ||
       v['para'] === 'cajon' ||
-      v['para'] === 'ver_pin') &&
+      v['para'] === 'ver_pin' ||
+      v['para'] === 'corte_sin_conteo') &&
     (v['monto'] === undefined || typeof v['monto'] === 'string')
   );
 }
@@ -211,11 +219,13 @@ export async function autorizarConPin(
   // DP-21 · Bloque 7: lo mismo para abrir el cajón a mano —la apertura sin venta es la que puede
   // esconder un faltante—: quien ya es de mando también teclea su PIN.
   // DP-25 · Y para VER UN PIN: el dueño teclea el suyo (nadie más puede verlo).
+  // DP-26 · Y para el CORTE SIN CONTEO: el gerente que lo hace teclea el suyo; la cajera, el de él.
   const seTecleaElSuyo =
     peticion.para === 'descuento' ||
     peticion.para === 'cancelacion' ||
     peticion.para === 'cajon' ||
-    peticion.para === 'ver_pin';
+    peticion.para === 'ver_pin' ||
+    peticion.para === 'corte_sin_conteo';
   if (peticion.empleoId === peticion.solicitaEmpleoId && !seTecleaElSuyo) {
     return { ok: false, motivo: 'uno_mismo' };
   }

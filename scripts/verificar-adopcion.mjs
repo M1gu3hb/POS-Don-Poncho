@@ -230,6 +230,19 @@ export const SIN_ESTADO = [
     razon:
       'Pieza de la mesa del mesero (DP-25), no pantalla: pinta los renglones y las comandas que le pasa Mesero; la cuenta sin nada enviado no la pinta y la carga y el fallo de la lectura los dice la mesa.',
   })),
+  // DP-26 · El aviso de la caja pendiente de corte: dos piezas que dicen lo que el servidor ya dijo.
+  ...['vacio', 'cargando'].map((estado) => ({
+    pantalla: 'caja/AvisoDeCortePendiente',
+    estado,
+    razon:
+      'Pieza, no pantalla (DP-26): recibe la caja pendiente que ya leyó quien la monta (`caja.estado`) y, sin caja pendiente, no pinta nada; no lee lista alguna ni espera. Sus fallos (traer, cortar) los dice con un Aviso.',
+  })),
+  ...['vacio', 'cargando'].map((estado) => ({
+    pantalla: 'tablero/AvisoDeCajaSinCortar',
+    estado,
+    razon:
+      'Pieza del Tablero (DP-26), no pantalla: lee `caja.estado` cada 30 s y sólo habla si hay una caja de otro día sin cortar; mientras llega o sin caja pendiente, se calla (el Tablero sigue entero y la Caja dice lo mismo al entrar).',
+  })),
   ...['vacio', 'cargando'].map((estado) => ({
     pantalla: 'restaurante/VigilaLaCuenta',
     estado,

@@ -126,3 +126,17 @@ export function decidirElCierre(
     mensaje: `Quedan cuentas sin cobrar en ${lasMesas(vivas.mesas)}: las cobrará la otra caja abierta.`,
   };
 }
+
+/**
+ * DP-26 · El corte de una caja que se quedó abierta de OTRO día no espera a las cuentas vivas: son
+ * de hoy y las cobrará la caja de hoy. Se avisa, no se traba (trabarlo dejaba a nadie cobrando).
+ */
+export function avisoDeCuentasParaLaCajaDeHoy(vivas: CuentasVivas): AvisoDelCierre | null {
+  if (vivas.cuentas === 0) return null;
+  return {
+    cuentasVivas: vivas.cuentas,
+    mesas: vivas.mesas,
+    otrasCajasAbiertas: 0,
+    mensaje: `Quedan cuentas sin cobrar en ${lasMesas(vivas.mesas)}: las cobrará la caja de hoy.`,
+  };
+}

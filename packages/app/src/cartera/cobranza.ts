@@ -8,6 +8,7 @@ import { z } from 'zod';
 import { definirComando, type ContextoComando } from '../definicion.ts';
 
 import { cargarCliente, documentosVivos } from './documento.ts';
+import { exigirCajaDelDia } from '../caja/corte-pendiente.ts';
 
 /** Lo que entra pero no baja la deuda hasta que alguien mira el banco. */
 const POR_CONFIRMAR: readonly string[] = ['transferencia', 'cheque'];
@@ -178,6 +179,10 @@ export async function aplicarPagoDeCredito(
     if (sesion === null) {
       throw new ErrorDominio('CAJA_CERRADA', 'Abre la caja antes de cobrar en efectivo.');
     }
+    // DP-26 · El efectivo de un abono entra a la caja de HOY, no a la que quedó abierta de otro día.
+    await ctx.paso('exigir_caja_del_dia', () =>
+      exigirCajaDelDia(ctx.tx, organizacionId, sesion, ctx.ahora),
+    );
     sesionId = sesion.id;
   }
 

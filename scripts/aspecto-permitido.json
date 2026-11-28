@@ -3362,6 +3362,11 @@
         "- clase:font-medium",
         "+ clase:max-h-56"
       ]
+    },
+    {
+      "archivo": "apps/web/heredado/pages/Dashboard.jsx",
+      "porque": "DP-26 (DP-D232): el Tablero de dueño, administrador y gerente avisa de la caja que sigue abierta de un día de trabajo anterior («La Caja 1 sigue abierta desde el domingo 22-11. Haz su corte antes de cobrar.»), con «Ir a la Caja». El aviso es una pieza nueva (`AvisoDeCajaSinCortar`); lo del heredado es el botón del enlace, con el blanco táctil en tokens. Nada de lo que ya se veía cambia.",
+      "testigos": ["+ clase:min-h-[max(2.75rem,var(--altura-control))]", "+ texto:Ir a la Caja"]
     }
   ]
 }

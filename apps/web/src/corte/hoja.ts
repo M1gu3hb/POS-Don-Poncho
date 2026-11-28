@@ -467,6 +467,24 @@ const MOVIMIENTO: Readonly<Record<string, string>> = {
 
 // ── Las secciones comunes ───────────────────────────────────────────────────
 
+/**
+ * DP-26 · UN CORTE SIN CONTEO: cerrado, con su esperado guardado y SIN diferencia —lo que debía
+ * haber, sin compararlo con nada—. Todo cierre con conteo escribe su diferencia, y los de antes de la
+ * migración 100 no guardaban el esperado, así que no se confunden. La base exige un contado en toda
+ * caja cerrada (`caja_cerrada_completa`); en éstos es 0, y no es un conteo.
+ */
+export function sinConteo(
+  sesion: Pick<SesionDeLaHoja, 'estado' | 'esperadoCentavos' | 'diferenciaCentavos'>,
+): boolean {
+  return (
+    sesion.estado === 'cerrada' &&
+    sesion.esperadoCentavos !== null &&
+    sesion.diferenciaCentavos === null
+  );
+}
+
+export const SIN_CONTEO = 'Sin conteo';
+
 export function folioDe(sesion: SesionDeLaHoja): string {
   if (sesion.folio === null) return 'sin folio';
   return sesion.folioVisible ?? folioVisible(sesion.serie, sesion.folio, null);
@@ -585,10 +603,19 @@ export function arqueo(
   if (pagado > 0) {
     celdas.push({ etiqueta: RENGLON_DE_COMPRAS_Y_GASTOS, valor: dinero(-pagado) });
   }
+  // DP-26 · Un corte SIN conteo no dice «$0.00 contado»: dice que nadie contó (`sinConteo`).
+  const nadieConto = sinConteo(s);
   celdas.push(
     { etiqueta: 'Efectivo esperado', valor: dinero(s.esperadoCentavos) },
-    { etiqueta: 'Efectivo contado', valor: dinero(s.contadoCentavos) },
-    { etiqueta: 'Diferencia de efectivo', valor: dinero(s.diferenciaCentavos), fuerte: true },
+    {
+      etiqueta: 'Efectivo contado',
+      valor: nadieConto ? texto(SIN_CONTEO) : dinero(s.contadoCentavos),
+    },
+    {
+      etiqueta: 'Diferencia de efectivo',
+      valor: nadieConto ? texto(SIN_CONTEO) : dinero(s.diferenciaCentavos),
+      fuerte: true,
+    },
     { etiqueta: 'Dinero dejado en caja', valor: dinero(dejadoDe(s)), fuerte: true },
   );
   const secciones: Seccion[] = [{ tipo: 'celdas', titulo, celdas }];

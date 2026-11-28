@@ -27,6 +27,12 @@ import {
 } from 'lucide-react';
 import { useEffect, useEffectEvent, useState } from 'react';
 
+import { AvisoDeCortePendiente } from '~/caja/AvisoDeCortePendiente';
+import {
+  esCajaPendienteDeCorte,
+  leerPendienteDeCorte,
+  type PendienteDeCorte,
+} from '~/caja/corte-pendiente.ts';
 import { consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { AvisoSinConexion, useEnLinea } from '~/cliente/en-linea';
@@ -213,6 +219,14 @@ export function Cobro({
   const [cambio, setCambio] = useState<number | null>(null);
   /** El cobro falló: la cuenta sigue en pantalla y NO se marcó como pagada. */
   const [error, setError] = useState<string | null>(null);
+  /**
+   * DP-26 · El servidor rechazó el cobro porque la caja sigue abierta de un día anterior
+   * (`datos.regla === 'CAJA_PENDIENTE_DE_CORTE'`): su frase, y la caja pendiente si `caja.estado` la dio.
+   */
+  const [cajaPendiente, setCajaPendiente] = useState<{
+    readonly mensaje: string;
+    readonly pendiente: PendienteDeCorte | null;
+  } | null>(null);
   /** La lectura de la cuenta falló: sin cuenta no hay nada que cobrar. */
   const [falloDeCarga, setFalloDeCarga] = useState<string | null>(null);
   /** Se leyó la cuenta y no sus líneas: el total está, el desglose no. */
@@ -341,6 +355,16 @@ export function Cobro({
     bloqueoDe(pendiente, total, metodo, recibido, suma, ilegibles, voc, enEfectivo) ??
     (metodo === 'mixto' ? problemaDeLaPropina(partes, suPropina, metodoDePropina) : null);
 
+  /** Con la frase del servidor ya a la vista, se lee la caja pendiente para ofrecer sus cortes. */
+  async function leerElPendiente(mensaje: string): Promise<void> {
+    try {
+      const estado = await invocarComando<unknown>('/api/caja/estado', {});
+      setCajaPendiente({ mensaje, pendiente: leerPendienteDeCorte(estado) });
+    } catch {
+      // Se queda la frase del servidor y el corte con conteo.
+    }
+  }
+
   async function cobrar(id: string): Promise<void> {
     // Sin red no se cobra (F-988, A-27): no hay cola que guarde el cobro para después.
     if (!enLinea) return;
@@ -357,7 +381,17 @@ export function Cobro({
       sonar('cobro');
       onCobrada?.(id);
     } catch (fallo) {
-      setError(fallo instanceof Error ? fallo.message : 'No se pudo cobrar.');
+      if (esCajaPendienteDeCorte(fallo)) {
+        // Un aviso grande, no sólo un texto: se cobra desde otra caja, o se hace el corte.
+        const mensaje =
+          fallo instanceof Error ? fallo.message : 'La caja sigue abierta de un día anterior.';
+        setCajaPendiente({ mensaje, pendiente: null });
+        setError(null);
+        void leerElPendiente(mensaje);
+      } else {
+        setCajaPendiente(null);
+        setError(fallo instanceof Error ? fallo.message : 'No se pudo cobrar.');
+      }
     } finally {
       setEnviando(false);
     }
@@ -575,6 +609,27 @@ export function Cobro({
         >
           {`No se leyeron ${voc.enFrase('linea_orden', true)}; el total sí, y se puede cobrar.`}
         </Aviso>
+      )}
+      {cajaPendiente === null ? null : (
+        <AvisoDeCortePendiente
+          pendiente={cajaPendiente.pendiente}
+          mensajeDeRespaldo={cajaPendiente.mensaje}
+          className="xl:col-span-2"
+          alHacerElCorte={() => {
+            // DP-26 · Recarga completa a propósito: el corte relee la caja desde cero.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+            window.location.assign('/restaurante/cierre-diario-y-arqueo');
+          }}
+          alCambiarElEstado={async () => {
+            await leerElPendiente(cajaPendiente.mensaje);
+          }}
+          alTerminarSinConteo={() => {
+            setCajaPendiente(null);
+            // DP-26 · Recarga completa a propósito: el corte relee la caja desde cero.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+            window.location.assign('/restaurante/caja');
+          }}
+        />
       )}
       {error === null ? null : (
         <Aviso tono="peligro" titulo={error} className="xl:col-span-2">

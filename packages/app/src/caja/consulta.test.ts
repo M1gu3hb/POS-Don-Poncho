@@ -31,6 +31,16 @@ vi.mock('./traer.ts', () => ({
   }),
 }));
 
+// DP-26 · La regla del día de trabajo se lee de la base; aquí, la de por omisión.
+vi.mock('./corte-pendiente.ts', async (original) => ({
+  ...(await original<typeof import('./corte-pendiente.ts')>()),
+  leerReglaDelDia: vi.fn().mockResolvedValue({
+    zona: 'America/Mexico_City',
+    horaCambio: '05:00',
+    nombres: ['Caja principal'],
+  }),
+}));
+
 const CONTEXTO = {
   ambito: {
     organizacionId: '11111111-1111-4111-8111-111111111111',
