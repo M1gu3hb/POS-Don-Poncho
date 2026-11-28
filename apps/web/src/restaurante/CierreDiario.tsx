@@ -118,6 +118,12 @@ const NOMBRE_DEL_CANAL: Readonly<Record<Canal, string>> = {
 };
 
 export interface DatosDelDia {
+  /**
+   * DP-26 · Esta caja es de un día de trabajo ANTERIOR: su corte no espera a las mesas abiertas,
+   * que son de hoy y las cobrará la caja de hoy (el servidor lo permite; con el bloqueo, nadie podía
+   * cobrar: la vieja no cerraba y la nueva no abría).
+   */
+  readonly cortePendiente?: boolean;
   readonly ventas: readonly VentaDelDia[];
   readonly gastos: readonly GastoDelDia[];
   readonly mesas: readonly MesaParaElCierre[];
@@ -141,6 +147,8 @@ export interface DatosDelDia {
 /** Lo que `caja.estado` contesta cuando se le pregunta con lo contado. */
 interface EsperadoDeLaCaja {
   readonly efectivoEsperadoCentavos?: string;
+  /** DP-26 · La caja de otro día sin cortar (`caja.estado`); la de aquí, si es ella. */
+  readonly pendienteDeCorte?: { readonly enEstaTerminal?: boolean } | null;
 }
 
 /** Lo que devuelve `caja.cerrar`. Sus importes llegan como texto de BigInt. */
@@ -183,6 +191,7 @@ async function leerElDia(signal: AbortSignal): Promise<DatosDelDia> {
     ),
   ]);
   return {
+    cortePendiente: estado.pendienteDeCorte?.enEstaTerminal === true,
     ventas,
     gastos,
     mesas,
@@ -471,7 +480,9 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
       } catch {
         setCajasAbiertas(null);
       }
-      const abiertas = mesasQueBloquean(frescos.ventas, frescos.mesas, Date.now());
+      const abiertas = frescos.cortePendiente
+        ? []
+        : mesasQueBloquean(frescos.ventas, frescos.mesas, Date.now());
       const paso = abiertas.length === 0 ? 'confirmar' : 'bloqueo';
       setDialogo(
         paso === 'confirmar' ? { tipo: 'confirmar' } : { tipo: 'bloqueo', mesas: abiertas },
@@ -493,7 +504,9 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
     try {
       const frescos = await leerElDia(new AbortController().signal);
       setDatos(frescos);
-      const abiertas = mesasQueBloquean(frescos.ventas, frescos.mesas, Date.now());
+      const abiertas = frescos.cortePendiente
+        ? []
+        : mesasQueBloquean(frescos.ventas, frescos.mesas, Date.now());
       if (abiertas.length > 0) {
         setDialogo({ tipo: 'bloqueo', mesas: abiertas });
         return;

@@ -27,6 +27,7 @@ import { BOTONES_DEL_MENU, CLAVE_DE_BOTONES } from '../portal/botones-del-menu.t
 import { CLAVE_DE_QR_DE_MESAS, QR_DE_MESAS } from '../portal/qr-de-mesas.ts';
 import { QUIEN_ENVIA } from '../portal/quien-envia.ts';
 import { CLAVE_DEL_TEMA, TEMA_DEL_PORTAL } from '../portal/tema-del-portal.ts';
+import { esHoraCambioDeDia } from '@morphiqpos/domain/tiempo';
 
 /**
  * `ConfiguracionNegocio` — la entidad que no es una tabla con columnas.
@@ -94,6 +95,9 @@ export const CONFIG_POR_OMISION = {
   // La tasa de la terminal bancaria, en puntos base SIN IVA (360 = 3.6 %). Nula = no se
   // declaró, y la comisión estimada del corte se dice «sin tasa» en vez de inventarse.
   comision_terminal_bp: null,
+  // DP-26 · La hora local en que empieza el día de trabajo: una caja abierta en un día anterior no
+  // cobra hasta su corte. 05:00: quien cierra a la 01:30 sigue en su día.
+  hora_cambio_de_dia: '05:00',
   // DP-14.2 · «Permitir descuentos». Sin escribir, SÍ: es lo que decidió Miguel para Don Poncho
   // (y lo que hacía todo negocio antes). Se escribe sólo con `configuracion.permitir_descuentos`.
   descuentos_permitidos: true,
@@ -160,6 +164,9 @@ const SOLO_POR_COMANDO = new Set([
   // administrador (`caja.fijar_ajustes_del_corte`), no un gerente por el camino genérico.
   'mostrar_costos_a_caja',
   'comision_terminal_bp',
+  // DP-26 · La hora en que cambia el día de trabajo (candado del corte pendiente): sólo dueño o
+  // administrador, con `caja.fijar_ajustes_del_corte`.
+  'hora_cambio_de_dia',
   // DP-21 · Bloque 12 · Qué renglones salen en la precuenta y en el ticket: sólo dueño o administrador
   // (`caja.fijar_papel_a_tu_gusto`).
   CLAVE_PAPEL_A_TU_GUSTO,
@@ -273,6 +280,8 @@ const CLAVES_EDITABLES = new Set([
   'presentacion_ultimo_acceso',
   'bascula_etiqueta',
   'comision_terminal_bp',
+  // DP-26 · La hora en que cambia el día de trabajo (la escribe `caja.fijar_ajustes_del_corte`).
+  'hora_cambio_de_dia',
   // DP-16 · Desde cuántos minutos esperando la pantalla de cocina pinta ámbar y rojo.
   'cocina_alerta_ambar_min',
   'cocina_alerta_roja_min',
@@ -574,6 +583,12 @@ export async function guardarConfiguracionParcial(
     );
   }
   if ('comision_terminal_bp' in parche) exigirTasaDeTerminal(parche['comision_terminal_bp']);
+  if ('hora_cambio_de_dia' in parche && !esHoraCambioDeDia(parche['hora_cambio_de_dia'])) {
+    throw new ErrorDominio(
+      'CONFIGURACION_INVALIDA',
+      'La hora en que cambia el día va como HH:MM (por ejemplo 05:00).',
+    );
+  }
   if ('rfc' in parche) exigirRfc(parche['rfc']);
   if ('propina_porcentajes_sugeridos' in parche) {
     exigirPorcentajesDePropina(parche['propina_porcentajes_sugeridos']);

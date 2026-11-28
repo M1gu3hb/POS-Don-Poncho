@@ -1681,3 +1681,14 @@ Miguel, en el restaurante el día de la entrega. Sin migraciones; no cambia dine
   Las dos rejillas usan ahora `repeat(auto-fill, minmax(…, 1fr))` (sigue el ancho del panel, no el de la ventana). A escritorio
   (≥ 1366) sigue en cuatro columnas; cero desbordes en 12 capturas.
 - NO comprobado: Chromium 99 real ni un aparato del restaurante (sólo Chromium 156 con viewports emulados).
+
+## DP-26 · La caja que no se cerró el domingo y el candado de «corte pendiente» (28-11-2026)
+
+- **Parte A (producción, hecha y verificada):** la Caja 1 abierta desde el 22-11 se repartió en dos sin borrar ni crear ventas: el
+  corte **CC-103** del 22-11 (47 cuentas, $41,500.75, esperado $23,776.50, sin conteo) y la caja de hoy (2 cuentas, $2,043.00,
+  esperado $631.50, sigue abierta). Guion `scripts/separar-caja-olvidada.mjs`; detalle, totales y correlaciones en
+  `docs/PROGRESO-DP26.md`. DP-D231.
+- **Parte B (código):** una caja de un día de trabajo anterior (05:00 CDMX) no cobra hasta su corte; corte sin conteo con PIN de mando
+  de un solo uso; el corte de la caja vieja no espera a las mesas de hoy. DP-D232. Sin migración.
+- **Parte C:** H1 NO se activó (el comando guarda la hora del servidor, exige un dueño de plataforma activo y el 5432). DP-D233.
+- Para retomar: si el contexto se compacta, se relee `docs/PROGRESO-DP26.md` primero.

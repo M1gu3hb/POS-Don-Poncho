@@ -4469,3 +4469,85 @@ escritura por arrastrada: mover sólo cambia el estado de la pantalla); en el c�
 de dónde salieron las miles de escrituras de posición de producción. Se dejó una prueba e2e que lo fija (`mapa-de-mesas-editor.spec.ts`:
 nada se guarda con la mesa en el aire, una sola escritura al soltar, y el número repetido se ve en pantalla). El simulador de bots
 (jornada corta de DP-24 y sus cuadres) **no entró**: sus guiones no pasan `eslint` y arreglarlos no cabía; quedan fuera del repositorio.
+
+## DP-D231 · DP-26 · La caja que no se cerró el domingo: se reparte en dos sesiones, sin borrar ni crear ventas · 28-11-2026
+
+**Contexto.** El domingo 22-11 la Caja 1 de Don Poncho se abrió a las 10:07 y nadie hizo su corte. El sábado 28-11 se siguió cobrando
+en ella: las ventas del sábado se sumaban al corte del domingo y el sistema esperaba $24,408 de efectivo que no estaban en el cajón.
+Miguel pidió: lo del domingo en SU corte, con fecha del domingo y sin conteo; lo de hoy solo en la caja de hoy, que sigue abierta.
+Nada se borra (las ventas de prueba ya cuentan).
+
+**Decisión.**
+- **La sesión abierta se queda como la caja de hoy y lo del domingo sale a una sesión NUEVA, ya cerrada** (`CC-103`). Así la caja en
+  uso no se cae y no choca con «un lugar abierto» (193) ni con «una abierta por terminal». Corte entre días: 00:00 de la CDMX.
+- **Un guion del repositorio, `scripts/separar-caja-olvidada.mjs` (+ `scripts/lib/separar-caja.mjs`)**, ensayo por omisión, UNA
+  transacción (un bloque `do`), el candado del cierre (las cajas abiertas de la sucursal por id `FOR UPDATE`, luego la propia: un cobro
+  que llega espera y cae en la caja de hoy), el folio con las dos sentencias de `tomarFolio`, el esperado con el arqueo de
+  `arqueoDeSesion`, la cuenta del dinero verificada DENTRO de la transacción (antes = las dos juntas en doce medidas, y en el negocio
+  entero lo que necesita caja) y la auditoría con cada id movido y el `updated_at` que el disparador toca (para regresarlo exacto).
+  Se detiene sin mover nada ante cualquier ambigüedad: una cuenta de un día con pago, movimiento o devolución de otro, una cuenta viva
+  de antes del corte, una división partida, o cualquier otra tabla con filas de la caja (se descubren por `pg_constraint`).
+- **«Sin conteo» sin migración.** `caja_cerrada_completa` exige `efectivo_contado_centavos` en toda caja cerrada: queda en 0, con la
+  diferencia en NULL («no se comparó»), sin denominaciones, sin retiro y sin quién cerró. Contado = esperado habría dicho «cuadró».
+  La marca es el invariante «cerrada + esperado guardado + diferencia nula» (todo cierre con conteo escribe su diferencia; los de antes
+  de la 100 tampoco tienen esperado). Las dos hojas del corte la dicen «Sin conteo» (DP-D232).
+- **El corte nace cuando abrió** (`created_at` = el de la caja original) y **la caja de hoy nace cuando abre** (`created_at` =
+  `abierta_en` nuevo): Registros lista un corte por su alta o por su cierre, y con las fechas cruzadas el CC-103 salía en el «Hoy» y
+  el corte de esta noche en el 22-11. La segunda se alineó con `--alinear-alta`, otro bloque del mismo guion (ensayo, candado, huella y
+  auditoría), porque la separación ya había corrido.
+- **El canal.** Desde el contenedor de la sesión no se alcanza el 5432 de producción (sólo HTTPS). `--emitir-sql` escribe el MISMO texto
+  que el guion corre por `pg`, y ese texto se corrió tal cual por el canal SQL del proyecto. Para que no pueda ser una copia tecleada,
+  el bloque recalcula su **huella** sobre `current_query()` (md5 del texto sin espacios hasta `-- FIN-DP26`, porque el canal le agrega
+  su propio comentario al final) y no toca nada si no es idéntica. Probado: una letra cambiada se niega.
+
+**Alternativas descartadas.** Cerrar la sesión abierta como la del domingo y abrir otra para hoy (la Caja que estaban usando se caía a
+media venta); borrar lo de prueba (Miguel: ahora cuenta); un conteo inventado; DDL para una columna `sin_conteo` (el invariante ya lo
+dice); SQL a mano en la consola.
+
+**Consecuencias.** CC-103: 47 cuentas, ventas $41,500.75 (con el reembolso de A-1082, $40,100.25 neto), propinas $695.43, efectivo
+esperado $23,776.50 (fondo $1,000 + $22,776.50 en efectivo), 22-11 10:07 → 22:31. Caja de hoy: 2 cuentas, $2,043.00, esperado
+$631.50, abierta desde las 09:27, fondo $0. Antes y después idénticos en las doce medidas y en el negocio. Respaldo previo en JSON
+(fuera del repositorio) y, durable, en la auditoría (`correlation_id d7f5f29f-5016-4676-ade7-4c3b5d1db319`).
+
+## DP-D232 · DP-26 · El candado del corte pendiente: una caja de un día de trabajo anterior no cobra · 28-11-2026
+
+**Contexto.** Para que lo del 22-11 no vuelva a pasar: si una caja quedó abierta de un día anterior, no se cobra hasta su corte.
+
+**Decisión.**
+- **El día de trabajo** (`packages/domain/src/tiempo/dia-de-trabajo.ts`, puro): empieza a la `hora_cambio_de_dia` (05:00 por omisión)
+  en la zona del negocio (`organizaciones.zona_horaria`). Quien cierra a la 01:30 sigue en su día. Se configura en Configuración →
+  Caja → «Corte de la caja» por `caja.fijar_ajustes_del_corte` (dueño o administrador); sin DDL (`configuracion.valores`).
+- **En el servidor, sin forma de saltarlo:** `venta.cobrar` (mesa, mostrador, cuenta dividida, para llevar, nota: todos cobran por
+  él; el portal no cobra) y `credito.registrar_pago` en efectivo rechazan con `CAJA_PENDIENTE_DE_CORTE` y la frase «La Caja 1 sigue
+  abierta desde el domingo 22-11. Haz su corte antes de cobrar.», antes de tocar inventario o folio. NO lo exigen el corte, el corte de
+  turno, retiros, gastos, depósitos ni devoluciones: son lo que hace falta para dejar el cajón listo para cortar.
+- **`caja.estado` dice `pendienteDeCorte`** (la de este aparato o, si no, la más vieja de otro) y `horaCambioDeDia`: la pantalla lo
+  enseña GRANDE al entrar (Caja heredada, Caja nueva y su cobro) y en el Tablero de dueño, administrador y gerente.
+- **El corte de una caja de OTRO día no espera a las mesas vivas** (servidor y pantallas): son de hoy y las cobrará la caja de hoy.
+  Con la regla de siempre («la última caja no cierra con cuentas vivas»), la caja vieja no cerraba y la nueva no cobraba: nadie podía
+  cobrar. Tampoco olvida los carritos del portal: eso es del cierre del día.
+- **Corte sin conteo:** `caja.cerrar` con `sinConteo: true` y la autorización de un gerente, administrador o dueño
+  (`para: 'corte_sin_conteo'`, de un solo uso; quien es de mando teclea el suyo), SÓLO para una caja pendiente de corte. Contado 0,
+  diferencia NULL, nota «Corte sin conteo de efectivo.» y la auditoría con `sinConteo`, quién autorizó y el nonce.
+- **Las hojas del corte dicen «Sin conteo»** en contado y diferencia, y el PDF de Registros toma el esperado que guardó el cierre
+  (`esperado_al_cerrar`) antes de deducirlo como contado − diferencia (sin diferencia quedaba en blanco).
+
+**Alternativas descartadas.** El guardia dentro de `sesionAbiertaDeTerminal` (lo usan también el corte, los retiros y las lecturas: se
+habría bloqueado el corte mismo); la regla en el navegador con su reloj (se salta cambiando la hora del aparato); comandos nuevos
+(cada ruta arrastra matriz, aislamiento y bitácora: bastaron dos campos en `caja.cerrar` y uno en `caja.estado`); una columna
+`sin_conteo` (DP-D231).
+
+**Consecuencias.** Pruebas: unitarias del día de trabajo (04:59 / 05:00, medianoche, varios días, cruce de mes y año, hora
+configurable); integración `caja/corte-pendiente.integracion.test.ts` (cobrar con caja de antier se rechaza sin escribir nada, el corte
+con conteo pasa con la mesa viva, la caja de hoy cobra; sin conteo pide el PIN, de un solo uso, y deja la diferencia nula; con la caja
+de hoy no hay corte sin conteo; la hora se configura y la cajera no la cambia), con mutación (sin el guardia, rojo); e2e
+`pruebas/e2e/corte-pendiente.spec.ts` con dedo a 1024×768. Sin migración.
+
+## DP-D233 · DP-26 · El bloqueo H1 no se activó desde 2026-11-28 00:00 · 28-11-2026
+
+**Contexto.** Parte C pedía activar H1 (`operacion_desde`) desde el 28-11 00:00 con `scripts/operacion-real.mjs`, SÓLO eso.
+
+**Decisión.** No se corrió. `mantenimiento.activar_operacion` guarda la hora del SERVIDOR (no acepta otra), así que no puede dejar
+«00:00»; exige además un dueño ACTIVO que sea usuario de plataforma (`exigirPlataforma`), y «Miguel · Morphiq» está inactivo y la
+lista de plataforma está vacía: hacerlo correr pedía cambiar configuración, que es «algo más». Y el guion necesita el 5432, que esta
+sesión no alcanza. Queda para que Miguel decida: correrlo como está (opera desde la hora en que se corre) o pedir una opción `--desde`.

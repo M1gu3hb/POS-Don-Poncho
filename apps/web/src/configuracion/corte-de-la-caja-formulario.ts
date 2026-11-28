@@ -4,17 +4,32 @@
  * Viven en `configuracion.valores` (`mostrar_costos_a_caja`, `comision_terminal_bp`); los guarda el
  * dueño o el administrador con `caja.fijar_ajustes_del_corte`. La comisión se TECLEA en porcentaje
  * («3.6») y viaja en puntos base (360, de 0 a 1000).
+ *
+ * DP-26 · `hora_cambio_de_dia`: la hora en que cambia el día de trabajo («05:00» por omisión). Una
+ * caja abierta antes de esa hora del día anterior queda pendiente de corte; la lee el servidor al
+ * cobrar y al decir `caja.estado`, y se guarda con la misma ruta (`horaCambioDeDia`).
  */
+
+/** La hora en que cambia el día si nadie la fijó. */
+export const HORA_CAMBIO_DE_DIA_POR_OMISION = '05:00';
+
+/** ¿Es una hora «HH:MM» de reloj de 24 horas? */
+export function esHoraDelDia(texto: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(texto);
+}
 
 export interface AjustesDelCorteEditables {
   readonly mostrarCostosACaja: boolean;
   /** Lo tecleado: «3.6», o vacío si no hay tasa. */
   readonly comision: string;
+  /** DP-26 · «HH:MM» en que cambia el día de trabajo. */
+  readonly horaCambioDeDia: string;
 }
 
 export interface EntradaDeAjustesDelCorte {
   readonly mostrarCostosACaja: boolean;
   readonly comisionTerminalBp: number | null;
+  readonly horaCambioDeDia: string;
 }
 
 /** La llave de la consulta: cuelga de `configuracion`, que se refresca al guardar. */
@@ -32,10 +47,21 @@ export function comisionEnTexto(puntosBase: number | null): string {
   return `${String(enteros)}.${decimales}`;
 }
 
+/** La hora guardada («05:00:00» también se entiende), o la de siempre si falta o no se entiende. */
+function horaLeida(valor: unknown): string {
+  if (typeof valor !== 'string') return HORA_CAMBIO_DE_DIA_POR_OMISION;
+  const hora = valor.slice(0, 5);
+  return esHoraDelDia(hora) ? hora : HORA_CAMBIO_DE_DIA_POR_OMISION;
+}
+
 /** Lo que dice la configuración; lo que falte o no se entienda: el cajero no ve costos y no hay tasa. */
 export function ajustesDelCorteLeidos(
   configuracion:
-    | { readonly mostrar_costos_a_caja?: unknown; readonly comision_terminal_bp?: unknown }
+    | {
+        readonly mostrar_costos_a_caja?: unknown;
+        readonly comision_terminal_bp?: unknown;
+        readonly hora_cambio_de_dia?: unknown;
+      }
     | undefined
     | null,
 ): AjustesDelCorteEditables {
@@ -45,6 +71,7 @@ export function ajustesDelCorteLeidos(
   return {
     mostrarCostosACaja: configuracion?.mostrar_costos_a_caja === true,
     comision: comisionEnTexto(valida ? tasa : null),
+    horaCambioDeDia: horaLeida(configuracion?.hora_cambio_de_dia),
   };
 }
 
@@ -61,7 +88,11 @@ export function ajustesDelCorteIguales(
   a: AjustesDelCorteEditables,
   b: AjustesDelCorteEditables,
 ): boolean {
-  return a.mostrarCostosACaja === b.mostrarCostosACaja && a.comision === b.comision;
+  return (
+    a.mostrarCostosACaja === b.mostrarCostosACaja &&
+    a.comision === b.comision &&
+    a.horaCambioDeDia === b.horaCambioDeDia
+  );
 }
 
 /** Lo que viaja al comando, o el motivo por el que todavía no se puede guardar. */
@@ -71,10 +102,17 @@ export function entradaDeLosAjustesDelCorte(
   | { readonly ok: true; readonly entrada: EntradaDeAjustesDelCorte }
   | { readonly ok: false; readonly mensaje: string } {
   const texto = a.comision.trim();
+  if (!esHoraDelDia(a.horaCambioDeDia)) {
+    return { ok: false, mensaje: 'La hora en que cambia el día va como 05:00.' };
+  }
   if (texto === '') {
     return {
       ok: true,
-      entrada: { mostrarCostosACaja: a.mostrarCostosACaja, comisionTerminalBp: null },
+      entrada: {
+        mostrarCostosACaja: a.mostrarCostosACaja,
+        comisionTerminalBp: null,
+        horaCambioDeDia: a.horaCambioDeDia,
+      },
     };
   }
   if (!/^\d+(\.\d{1,2})?$/.test(texto)) {
@@ -86,6 +124,10 @@ export function entradaDeLosAjustesDelCorte(
   }
   return {
     ok: true,
-    entrada: { mostrarCostosACaja: a.mostrarCostosACaja, comisionTerminalBp: puntosBase },
+    entrada: {
+      mostrarCostosACaja: a.mostrarCostosACaja,
+      comisionTerminalBp: puntosBase,
+      horaCambioDeDia: a.horaCambioDeDia,
+    },
   };
 }

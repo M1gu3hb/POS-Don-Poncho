@@ -56,6 +56,8 @@ import CierreDiarioDialog from '@/components/caja/CierreDiarioDialog';
 import MesasPendientesCierreDialog from '@/components/caja/MesasPendientesCierreDialog';
 import { obtenerMesasPendientesCierre } from '@/utils/mesasPendientesCierre';
 import { useCajaAbierta } from '@/lib/useCajaAbierta';
+import { AvisoDeCortePendiente } from '~/caja/AvisoDeCortePendiente';
+import { esCajaPendienteDeCorte } from '~/caja/corte-pendiente';
 import { sumarSubtotalDetalles } from '@/utils/ventaTotales';
 import { TIPO_VENTA } from '@/utils/tipoVentaUtils';
 // El cobro entero es una transacción del servidor (`venta.cobrar`), así que el
@@ -191,8 +193,17 @@ export default function Caja() {
     lugaresLibres,
     nombreDeLaCaja,
     fondoEsperado,
+    pendienteDeCorte,
+    refetch: releerLaCaja,
     isLoading: cargandoCaja,
   } = useCajaAbierta({ deEstaTerminal: true });
+  // DP-26 · Un cobro rechazado porque la caja sigue abierta de un día anterior: su frase, para el
+  // aviso grande aunque `caja.estado` todavía no haya traído el pendiente. `corteHecho`: el corte
+  // pendiente ya quedó hecho y lo que sigue es abrir la caja de hoy. `cortarTrasTraer`: se trajo la
+  // caja de otro aparato y, ya leída aquí, se abre su corte.
+  const [cobroRechazadoPorCorte, setCobroRechazadoPorCorte] = useState(null);
+  const [corteHecho, setCorteHecho] = useState(false);
+  const [cortarTrasTraer, setCortarTrasTraer] = useState(false);
   const miPuesto = usePuesto();
 
   // Clave de idempotencia del cobro: se genera al ABRIR el diálogo de cobro y
@@ -949,6 +960,15 @@ export default function Caja() {
         // DP-14 (ronda 2, medio 3): otra caja ya la cobró (o se canceló o se dividió): aquí ya no se
         // cobra. El cobro se cierra y la lista se relee, en vez de dejar al cajero frente a una
         // cuenta que ya no está pendiente.
+        // DP-26: la caja sigue abierta de un día anterior. No es un tropiezo del cobro: el aviso
+        // grande, arriba de la pantalla, con «Hacer el corte pendiente». Se cierra el cobro para
+        // que el aviso se vea, y se releen las cajas para traer el pendiente del servidor.
+        if (esCajaPendienteDeCorte(err)) {
+          setCobroRechazadoPorCorte(err?.message || 'La caja sigue abierta de un día anterior.');
+          setVentaSeleccionada(null);
+          setDetallesSeleccionados([]);
+          queryClient.invalidateQueries({ queryKey: ['cortes_caja_estado'] });
+        }
         if (err?.datos?.regla === 'ORDEN_NO_EDITABLE') {
           setVentaSeleccionada(null);
           setDetallesSeleccionados([]);
@@ -1026,6 +1046,8 @@ export default function Caja() {
       invalidarCajaQueries();
       setShowAbrirCaja(false);
       setLugarParaAbrir(null);
+      setCorteHecho(false);
+      setCobroRechazadoPorCorte(null);
       toast.success(`${abierta?.nombreDeLaCaja || 'Caja'} abierta. Ya puedes cobrar.`);
     } catch (err) {
       toast.error(err?.message || 'No se pudo abrir la caja');
@@ -1082,7 +1104,9 @@ export default function Caja() {
     }
     setVerificandoMesas(true);
     try {
-      const pendientes = await obtenerMesasPendientesCierre();
+      // DP-26 · El corte de la caja de OTRO día no espera a las mesas: son de hoy y las cobrará la
+      // caja de hoy (el servidor lo permite). Esperarlas dejaba a nadie cobrando.
+      const pendientes = pendienteDeCorte?.enEstaTerminal ? [] : await obtenerMesasPendientesCierre();
       if (Array.isArray(pendientes) && pendientes.length > 0) {
         setMesasPendientes(pendientes);
         return;
@@ -1102,6 +1126,14 @@ export default function Caja() {
     }
   };
 
+  // DP-26 · Se trajo la caja pendiente de otro aparato: ya leída aquí (`hayCaja`), se abre su corte.
+  useEffect(() => {
+    if (!cortarTrasTraer || !hayCaja) return;
+    setCortarTrasTraer(false);
+    intentarAbrirCierreDiario();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cortarTrasTraer, hayCaja]);
+
   // 3) CIERRE DIARIO — cierra la caja, genera PDF, reinicia dashboard operativo.
   const handleCierreDiario = async (form) => {
     if (accionLoading) return;
@@ -1117,7 +1149,9 @@ export default function Caja() {
       // El `.catch(() => [])` que había aquí anulaba este guardia entero: si la
       // lectura fallaba devolvía «no hay pendientes» y el día se cerraba igual.
       // Ahora el fallo sube al `catch` de abajo, que avisa y NO cierra.
-      const pendientesFinales = await obtenerMesasPendientesCierre();
+      const pendientesFinales = pendienteDeCorte?.enEstaTerminal
+        ? []
+        : await obtenerMesasPendientesCierre();
       if (Array.isArray(pendientesFinales) && pendientesFinales.length > 0) {
         setMesasPendientes(pendientesFinales);
         setShowCierreDiario(false);
@@ -1203,6 +1237,9 @@ export default function Caja() {
       if (autoPDF) setAutoDownloadCorte(corteFinal);
 
       setShowCierreExito(true);
+      // DP-26: si era el corte pendiente de un día anterior, lo que sigue es abrir la caja de hoy.
+      if (pendienteDeCorte) setCorteHecho(true);
+      setCobroRechazadoPorCorte(null);
       toast.success('¡Caja cerrada correctamente!');
     } catch (err) {
       // «No hay una caja abierta», «Esa caja ya se había cerrado», «Cierra la
@@ -1217,6 +1254,30 @@ export default function Caja() {
 
   return (
     <div className="space-y-4 px-1 sm:px-0 max-w-full overflow-x-clip">
+      {/* DP-26 · La caja de un día anterior sin cortar: ARRIBA de todo, grande. El servidor no deja
+          cobrar con ella; aquí se hace su corte (con conteo, o sin conteo con el PIN de un gerente). */}
+      <AvisoDeCortePendiente
+        pendiente={pendienteDeCorte}
+        mensajeDeRespaldo={pendienteDeCorte ? null : cobroRechazadoPorCorte}
+        terminado={corteHecho && !pendienteDeCorte && !hayCaja}
+        alHacerElCorte={({ recienTraida }) => {
+          if (recienTraida) setCortarTrasTraer(true);
+          else intentarAbrirCierreDiario();
+        }}
+        alCambiarElEstado={async () => {
+          invalidarCajaQueries();
+          await releerLaCaja();
+        }}
+        alTerminarSinConteo={() => {
+          setCobroRechazadoPorCorte(null);
+          setCorteHecho(true);
+        }}
+        alAbrirLaCajaDeHoy={() => {
+          setCorteHecho(false);
+          setLugarParaAbrir(null);
+          setShowAbrirCaja(true);
+        }}
+      />
       {/* Header — responsive: stack en móvil, botones en grid 3-col */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">

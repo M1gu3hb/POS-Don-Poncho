@@ -369,6 +369,11 @@ export async function cerrarSesion(
     readonly efectivoRetiradoCentavos?: bigint;
     readonly notasCierre: string | null;
     readonly ahora: Date;
+    /**
+     * DP-26 · Nadie contó: la diferencia queda en NULL («no se comparó»), no en contado − esperado.
+     * Es la marca del corte sin conteo (esperado guardado + diferencia nula).
+     */
+    readonly sinConteo?: boolean;
   },
 ): Promise<SesionCerrada> {
   const { folio } = await tomarFolio(tx, datos.organizacionId, datos.sucursalId, datos.serie);
@@ -388,7 +393,10 @@ export async function cerrarSesion(
         ? {}
         : { efectivo_retirado_centavos: datos.efectivoRetiradoCentavos }),
       efectivo_esperado_centavos: datos.efectivoEsperadoCentavos,
-      diferencia_centavos: datos.efectivoContadoCentavos - datos.efectivoEsperadoCentavos,
+      diferencia_centavos:
+        datos.sinConteo === true
+          ? null
+          : datos.efectivoContadoCentavos - datos.efectivoEsperadoCentavos,
       notas_cierre: datos.notasCierre,
     })
     .where('organizacion_id', '=', datos.organizacionId)

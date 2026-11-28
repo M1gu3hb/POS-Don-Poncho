@@ -11,6 +11,8 @@ import {
 } from '~/marca/nombre-visible';
 import { seccionesDeCancelaciones } from '~/corte/cancelaciones';
 import {
+  SIN_CONTEO,
+  corteSinConteo,
   dineroODato,
   diferenciaDelCorte,
   efectivoEsperadoDelCorte,
@@ -247,9 +249,16 @@ const CorteTicket = React.forwardRef(function CorteTicket(
           <Cell label="Fondo esperado apertura" value={enPapel(corte?.fondo_esperado_apertura)} />
           <Cell label="Efectivo inicial contado" value={enPapel(corte?.efectivo_inicial_contado)} />
           <Cell label="Diferencia apertura" value={enPapel(corte?.diferencia_apertura)} />
-          <Cell label="Efectivo contado al cierre" value={enPapel(corte?.efectivo_contado)} />
+          {/* DP-26 · Un corte sin conteo no dice «$0.00 contado»: dice que nadie contó. */}
+          <Cell
+            label="Efectivo contado al cierre"
+            value={corteSinConteo(corte) ? SIN_CONTEO : enPapel(corte?.efectivo_contado)}
+          />
           <Cell label="Efectivo esperado" value={enPapel(efectivoEsperadoDelCorte(corte))} />
-          <Cell label="Diferencia efectivo" value={enPapel(diferenciaDelCorte(corte))} />
+          <Cell
+            label="Diferencia efectivo"
+            value={corteSinConteo(corte) ? SIN_CONTEO : enPapel(diferenciaDelCorte(corte))}
+          />
           <Cell label="Dinero dejado en caja" value={enPapel(corte?.dinero_dejado_en_caja)} bold />
         </Grid>
       </Section>

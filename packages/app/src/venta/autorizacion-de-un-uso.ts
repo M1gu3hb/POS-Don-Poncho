@@ -42,6 +42,8 @@ export const COMANDOS_QUE_GASTAN_AUTORIZACION = [
   'restaurante.cancelar_orden',
   // DP-25 · Parte 7 · Ver el PIN de alguien (`para: 'ver_pin'`): el PIN del dueño, una vista.
   'identidad.ver_pin',
+  // DP-26 · El corte SIN conteo de una caja de otro día (`para: 'corte_sin_conteo'`).
+  'caja.cerrar',
 ] as const;
 
 /** La ventana se mide desde que se firmó, con holgura por el reloj de cada lado. */

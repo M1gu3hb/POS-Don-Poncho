@@ -6,6 +6,12 @@ import { repoCaja } from '@morphiqpos/data';
 import { z } from 'zod';
 
 import { definirComando } from '../definicion.ts';
+import {
+  leerReglaDelDia,
+  pendienteDeCorte,
+  type CajaPendiente,
+  type ReglaDelDia,
+} from './corte-pendiente.ts';
 import { cajasDeLaSucursal, type CajaEnOtraTerminal } from './traer.ts';
 import { nombreDeLaCaja } from './lugares.ts';
 import type { LugarLibre } from './traer.ts';
@@ -83,6 +89,44 @@ export interface EstadoCaja {
   readonly nombreDeLaCaja?: string;
   /** DP-21 · Los lugares sin abrir, con su nombre: «Abrir Caja 2 aquí». */
   readonly lugaresLibres?: readonly LugarLibre[];
+  /**
+   * DP-26 · La caja de la sucursal que quedó abierta de un DÍA DE TRABAJO anterior y no cobra hasta
+   * su corte (`corte-pendiente.ts`): la de este aparato si la tiene; si no, la más vieja de otro.
+   * `null` si no hay ninguna. La pantalla enseña el aviso con esto; el candado lo pone el servidor.
+   */
+  readonly pendienteDeCorte: CajaPendienteVisible | null;
+  /** DP-26 · «HH:MM» local en que empieza el día de trabajo (`hora_cambio_de_dia`). */
+  readonly horaCambioDeDia: string;
+}
+
+export interface CajaPendienteVisible extends CajaPendiente {
+  /** ¿Es la caja de ESTE aparato? Si no, hay que traerla antes de cortarla. */
+  readonly enEstaTerminal: boolean;
+  /** ¿Quien pregunta puede traerla (la abrió, o es de gerencia)? */
+  readonly puedoTraerla: boolean;
+}
+
+/** La pendiente que enseñar: la de aquí primero; si no, la más vieja de otro aparato. */
+export function cajaPendienteVisible(
+  propia: { readonly id: string; readonly abiertaEn: Date; readonly lugar: number | null } | null,
+  otras: readonly CajaEnOtraTerminal[],
+  ahora: Date,
+  regla: ReglaDelDia,
+): CajaPendienteVisible | null {
+  const deAqui = propia === null ? null : pendienteDeCorte(propia, ahora, regla);
+  if (deAqui !== null) return { ...deAqui, enEstaTerminal: true, puedoTraerla: true };
+  const ordenadas = [...otras].sort((a, b) => a.abiertaEn.localeCompare(b.abiertaEn));
+  for (const otra of ordenadas) {
+    const pendiente = pendienteDeCorte(
+      { id: otra.sesionCajaId, abiertaEn: new Date(otra.abiertaEn), lugar: otra.lugar },
+      ahora,
+      regla,
+    );
+    if (pendiente !== null) {
+      return { ...pendiente, enEstaTerminal: false, puedoTraerla: otra.puedoTraerla };
+    }
+  }
+  return null;
 }
 
 export type DesgloseDelFondo = {
@@ -105,7 +149,12 @@ export const estadoDeCaja = definirComando<Transaccion, typeof entradaEstadoCaja
     const { organizacionId, terminalId } = ctx.ambito;
 
     const puedeAdministrar = (ADMINISTRAN as readonly string[]).includes(ctx.ambito.rol);
+    const regla = await ctx.paso('leer_regla_del_dia', () =>
+      leerReglaDelDia(ctx.tx, organizacionId),
+    );
     const vacia: EstadoCaja = {
+      pendienteDeCorte: null,
+      horaCambioDeDia: regla.horaCambio,
       abierta: false,
       puedeAdministrar,
       sesionCajaId: null,
@@ -130,6 +179,7 @@ export const estadoDeCaja = definirComando<Transaccion, typeof entradaEstadoCaja
       // De las cajas de la sucursal viaja el nombre ya resuelto de cada una, no la lista cruda.
       return {
         ...vacia,
+        pendienteDeCorte: cajaPendienteVisible(null, otras.otrasCajas, ctx.ahora, regla),
         enOtraTerminal: otras.enOtraTerminal,
         otrasCajas: otras.otrasCajas,
         abiertasEnLaSucursal: otras.abiertasEnLaSucursal,
@@ -154,6 +204,8 @@ export const estadoDeCaja = definirComando<Transaccion, typeof entradaEstadoCaja
     return {
       abierta: true,
       puedeAdministrar,
+      pendienteDeCorte: cajaPendienteVisible(sesion, otras?.otrasCajas ?? [], ctx.ahora, regla),
+      horaCambioDeDia: regla.horaCambio,
       sesionCajaId: sesion.id,
       abiertaEn: sesion.abiertaEn.toISOString(),
       fondoInicialCentavos: arqueo.fondoInicialCentavos.toString(),

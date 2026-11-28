@@ -366,7 +366,7 @@ export const TARJETAS: readonly Tarjeta[] = [
     titulo: 'El corte de la caja',
     componente: 'CorteDeLaCaja',
     visiblePara: 'mando',
-    guarda: ['mostrar_costos_a_caja', 'comision_terminal_bp'],
+    guarda: ['mostrar_costos_a_caja', 'comision_terminal_bp', 'hora_cambio_de_dia'],
     con: 'caja.fijar_ajustes_del_corte',
   },
   {

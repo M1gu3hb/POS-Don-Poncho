@@ -26,6 +26,7 @@ import { efectosDeOpcionesPorLinea } from './opciones-en-consumo.ts';
 import { asignarNumeroParaLlevar } from './numero-para-llevar.ts';
 import { cantidadAConsumir } from './presentacion.ts';
 import { conflictoDePropina, mensajeDeLaVigente } from '../propinas/fijar-propina.ts';
+import { exigirCajaDelDia } from '../caja/corte-pendiente.ts';
 
 /**
  * `cobrarOrden` — la tarea más importante del corte (F1.1-A-09).
@@ -244,6 +245,11 @@ export const cobrarOrden = definirComando<
     if (sesion === null) {
       throw new ErrorDominio('CAJA_CERRADA', 'Abre la caja antes de cobrar.');
     }
+    // DP-26 · …y tiene que ser la caja DE HOY. Una abierta en un día de trabajo anterior no cobra
+    // hasta hacer su corte: lo de hoy se sumaba al corte de aquel día. Antes del stock y del folio.
+    await ctx.paso('exigir_caja_del_dia', () =>
+      exigirCajaDelDia(ctx.tx, organizacionId, sesion, ctx.ahora),
+    );
 
     // 5 · Stock ANTES del folio: si falta inventario, la reversión no deja
     //     hueco en la numeración.

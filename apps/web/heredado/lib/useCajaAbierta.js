@@ -1,6 +1,7 @@
 'use client';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/cliente';
+import { leerPendienteDeCorte } from '~/caja/corte-pendiente';
 
 /**
  * Hook compartido — fuente única de verdad para "¿hay caja abierta?".
@@ -115,6 +116,8 @@ export function useCajaAbierta({ deEstaTerminal = false } = {}) {
     hayCaja: !!cajaAbierta,
     lugaresLibres,
     nombreDeLaCaja,
+    // DP-26 · La caja de un día anterior que falta cortar (`caja.estado`), o null.
+    pendienteDeCorte: deEstaTerminal ? leerPendienteDeCorte(deLaTerminal) : null,
     cajaEnOtraTerminal,
     otrasCajas,
     abiertasEnLaSucursal,

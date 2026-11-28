@@ -11,6 +11,7 @@ import { violaIndice } from '../portal/errores-sql.ts';
 import {
   bloquearLasCajasDeLaSucursal,
   cuentasVivasDeLaSucursal,
+  avisoDeCuentasParaLaCajaDeHoy,
   decidirElCierre,
   type AvisoDelCierre,
 } from './cuentas-vivas-al-cerrar.ts';
@@ -22,6 +23,7 @@ import {
   leerUmbralDeRetiro,
 } from './retiro-con-pin.ts';
 import { cajaConSuAparato, leerNombresDeCajas, lugarParaAbrir, nombreDeLaCaja } from './lugares.ts';
+import { avalarElCorteSinConteo, leerReglaDelDia, pendienteDeCorte } from './corte-pendiente.ts';
 
 /**
  * Sesión de caja (F1.1-A-08).
@@ -330,6 +332,11 @@ export interface ResultadoCorte {
   readonly fondoDejadoCentavos?: string;
   /** Cerró con cuentas vivas porque queda otra caja abierta que las cobrará (DP-10.2). */
   readonly aviso?: AvisoDelCierre;
+  /**
+   * DP-26 · Corte sin conteo: nadie contó. `diferenciaCentavos` viaja en '0' por forma, pero NO se
+   * comparó nada: en la base queda NULL, y la pantalla dice «Sin conteo».
+   */
+  readonly sinConteo?: true;
 }
 
 export const cerrarCaja = definirComando<Transaccion, typeof entradaCerrarCaja, ResultadoCorte>({
@@ -453,13 +460,28 @@ export const cerrarCaja = definirComando<Transaccion, typeof entradaCerrarCaja, 
     const vivas = await ctx.paso('contar_cuentas_vivas', () =>
       cuentasVivasDeLaSucursal(ctx.tx, organizacionId, sesion.sucursalId),
     );
-    const aviso = decidirElCierre(vivas, abiertas.filter((id) => id !== sesion.id).length);
+    // DP-26 · El corte de una caja que se quedó abierta de OTRO día no es cerrar el día: las cuentas
+    // vivas son de hoy y las cobrará la caja de hoy. Sin esto, con una mesa abierta antes de cortar,
+    // la caja vieja no cerraba y la nueva no cobraba: nadie podía cobrar.
+    const deOtroDia =
+      pendienteDeCorte(sesion, ctx.ahora, await leerReglaDelDia(ctx.tx, organizacionId)) !== null;
+    const aviso = deOtroDia
+      ? avisoDeCuentasParaLaCajaDeHoy(vivas)
+      : decidirElCierre(vivas, abiertas.filter((id) => id !== sesion.id).length);
 
     // El arqueo se deriva DENTRO de la transacción del cierre: si se leyera
     // antes, una venta cobrada en ese hueco quedaría fuera del corte.
     const arqueo = await ctx.paso('derivar_arqueo', () =>
       repoCaja.arqueoDeSesion(ctx.tx, organizacionId, sesion.id),
     );
+
+    // DP-26 · El corte SIN conteo: sólo de una caja de otro día, con el PIN de mando de un solo uso.
+    const sinConteo = entrada.sinConteo === true;
+    const aval = sinConteo
+      ? await ctx.paso('avalar_el_corte_sin_conteo', () =>
+          avalarElCorteSinConteo(ctx, sesion, entrada),
+        )
+      : null;
 
     const contado = BigInt(entrada.efectivoContadoCentavos);
     const diferencia = contado - arqueo.efectivoEsperadoCentavos;
@@ -486,8 +508,9 @@ export const cerrarCaja = definirComando<Transaccion, typeof entradaCerrarCaja, 
           ? {}
           : { boteContadoCentavos: BigInt(entrada.boteContadoCentavos) }),
         ...(retirado === null ? {} : { efectivoRetiradoCentavos: retirado }),
-        notasCierre: entrada.notas ?? null,
+        notasCierre: sinConteo ? notasDelCorteSinConteo(entrada.notas) : (entrada.notas ?? null),
         ahora: ctx.ahora,
+        sinConteo,
       }),
     );
     // Cero filas: alguien la cerró entre la lectura y el update. No se
@@ -498,7 +521,8 @@ export const cerrarCaja = definirComando<Transaccion, typeof entradaCerrarCaja, 
 
     // DP-12.2 · Cerrar la ÚLTIMA caja de la sucursal es cerrar el día: lo que los comensales dejaron
     // armado en el carrito del portal y nadie confirmó se olvida, para que mañana no aparezca.
-    if (abiertas.every((id) => id === sesion.id)) {
+    // DP-26 · …salvo el corte de una caja de otro día: los carritos de HOY no se tocan.
+    if (!deOtroDia && abiertas.every((id) => id === sesion.id)) {
       await ctx.paso('olvidar_los_carritos_del_dia', () =>
         olvidarLosCarritosDeLaSucursal(ctx.tx, organizacionId, sesion.sucursalId, ctx.ahora),
       );
@@ -524,9 +548,17 @@ export const cerrarCaja = definirComando<Transaccion, typeof entradaCerrarCaja, 
       entidadId: sesion.id,
       payload: {
         esperadoCentavos: arqueo.efectivoEsperadoCentavos.toString(),
-        contadoCentavos: contado.toString(),
-        diferenciaCentavos: diferencia.toString(),
+        contadoCentavos: sinConteo ? null : contado.toString(),
+        diferenciaCentavos: sinConteo ? null : diferencia.toString(),
         numeroVentas: arqueo.numeroVentas,
+        ...(aval === null
+          ? {}
+          : {
+              sinConteo: true,
+              autorizadoPor: aval.autorizadoPor,
+              autorizadoRol: aval.autorizadoRol,
+              autorizacion: aval.autorizacion,
+            }),
         ...(aviso === null ? {} : { cuentasVivas: aviso.cuentasVivas, mesas: aviso.mesas }),
       },
     });
@@ -539,14 +571,24 @@ export const cerrarCaja = definirComando<Transaccion, typeof entradaCerrarCaja, 
       fondoInicialCentavos: arqueo.fondoInicialCentavos.toString(),
       efectivoEsperadoCentavos: arqueo.efectivoEsperadoCentavos.toString(),
       efectivoContadoCentavos: contado.toString(),
-      diferenciaCentavos: diferencia.toString(),
+      diferenciaCentavos: sinConteo ? '0' : diferencia.toString(),
       ventasCentavos: arqueo.ventasCentavos.toString(),
       numeroVentas: arqueo.numeroVentas,
+      ...(sinConteo ? { sinConteo: true as const } : {}),
       ...(retirado === null ? {} : { fondoDejadoCentavos: (contado - retirado).toString() }),
       ...(aviso === null ? {} : { aviso }),
     };
   },
 });
+
+/** DP-26 · La nota del corte sin conteo: lo dice siempre, y luego lo que haya escrito quien lo hizo. */
+export function notasDelCorteSinConteo(notas: string | undefined): string {
+  const marca = 'Corte sin conteo de efectivo.';
+  const propias = notas?.trim() ?? '';
+  return propias === '' || propias === 'Corte sin conteo'
+    ? marca
+    : `${marca} ${propias}`.slice(0, 500);
+}
 
 /**
  * Lo que se RETIRA del cajón al cerrar: todo lo contado menos lo que se queda de fondo.

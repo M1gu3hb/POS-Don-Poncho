@@ -38,12 +38,15 @@ export function CorteDeLaCaja({ puedeCambiar }: { readonly puedeCambiar: boolean
   const titulo = useId();
   const idCostos = useId();
   const idComision = useId();
+  const idHora = useId();
+  const idAyudaDeLaHora = useId();
   const guardados = useQuery({
     queryKey: CLAVE_DE_LOS_AJUSTES_DEL_CORTE,
     queryFn: async () => {
       const [configuracion] = await consultarPuente<{
         mostrar_costos_a_caja?: unknown;
         comision_terminal_bp?: unknown;
+        hora_cambio_de_dia?: unknown;
       }>('ConfiguracionNegocio', { limite: 1 });
       return ajustesDelCorteLeidos(configuracion);
     },
@@ -157,6 +160,28 @@ export function CorteDeLaCaja({ puedeCambiar }: { readonly puedeCambiar: boolean
             <p className="text-xs text-texto-sutil">
               De 0 a 10 %. El corte calcula con ella la comisión estimada de los cobros con tarjeta;
               vacío, el corte dice «sin tasa».
+            </p>
+          </div>
+          <div className="flex flex-col gap-(--espacio-1)">
+            <Label htmlFor={idHora} className="text-sm font-medium">
+              Hora en que cambia el día
+            </Label>
+            <Input
+              id={idHora}
+              type="time"
+              className="max-w-40"
+              value={actuales.horaCambioDeDia}
+              aria-describedby={idAyudaDeLaHora}
+              disabled={!puedeCambiar || guardando}
+              onChange={(evento) => {
+                setListo(false);
+                setFallo(null);
+                setElegidos({ ...actuales, horaCambioDeDia: evento.target.value });
+              }}
+            />
+            <p id={idAyudaDeLaHora} className="text-xs text-texto-sutil">
+              Una caja abierta antes de esta hora del día anterior queda pendiente de corte. Si
+              cierras después de medianoche, déjalo en 05:00.
             </p>
           </div>
           {puedeCambiar ? (

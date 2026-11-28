@@ -255,6 +255,8 @@ export function sesionCajaAbierta(): Fila {
     terminal_id: TERMINAL,
     estado: 'abierta',
     fondo_inicial_centavos: 0n,
-    abierta_en: new Date('2026-09-09T12:00:00.000Z'),
+    // DP-26 · La caja DE HOY: el cobro rechaza una abierta en un día de trabajo anterior
+    // (`caja/corte-pendiente.ts`), y `contextoFalso` cobra con el reloj real.
+    abierta_en: new Date(),
   };
 }

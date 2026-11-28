@@ -285,6 +285,15 @@ export const entradaCerrarCaja = z.object({
    */
   sueltosCentavos: centavosNoNegativos.optional(),
   notas: z.string().max(500).optional(),
+  /**
+   * DP-26 · EL CORTE SIN CONTEO: sólo para una caja que se quedó abierta de un día de trabajo
+   * anterior y de la que nadie contó el efectivo. Va con `efectivoContadoCentavos: 0`, sin conteo
+   * por denominación, y con la `autorizacion` de un gerente, administrador o dueño
+   * (`/api/identidad/supervisor`, `para: 'corte_sin_conteo'`), de un solo uso. Queda el esperado,
+   * la diferencia en NULL («no se comparó») y la marca en la auditoría.
+   */
+  sinConteo: z.literal(true).optional(),
+  autorizacion: z.string().min(20).max(2_000).optional(),
 });
 
 /** La cotización acepta la orden explícita o, sin ella, el borrador vivo. */

@@ -108,7 +108,12 @@ describe('caja.fijar_ajustes_del_corte', () => {
         await fijar(administrador, { mostrarCostosACaja: true, comisionTerminalBp: 360 }),
         'fijar',
       );
-      expect(devuelto).toEqual({ mostrarCostosACaja: true, comisionTerminalBp: 360 });
+      // DP-26 · …y la hora en que cambia el día de trabajo, que sin decirla se queda en 05:00.
+      expect(devuelto).toEqual({
+        mostrarCostosACaja: true,
+        comisionTerminalBp: 360,
+        horaCambioDeDia: '05:00',
+      });
       const delCajero = await hoja(cajero);
       expect(delCajero.verCostos).toBe(true);
       expect(delCajero.insumos).not.toBeNull();
@@ -139,12 +144,12 @@ describe('caja.fijar_ajustes_del_corte', () => {
       .map(({ antes, despues }) => ({ antes, despues }));
     expect(cambios).toEqual([
       {
-        antes: { mostrarCostosACaja: false, comisionTerminalBp: null },
-        despues: { mostrarCostosACaja: true, comisionTerminalBp: 360 },
+        antes: { mostrarCostosACaja: false, comisionTerminalBp: null, horaCambioDeDia: '05:00' },
+        despues: { mostrarCostosACaja: true, comisionTerminalBp: 360, horaCambioDeDia: '05:00' },
       },
       {
-        antes: { mostrarCostosACaja: true, comisionTerminalBp: 360 },
-        despues: { mostrarCostosACaja: false, comisionTerminalBp: null },
+        antes: { mostrarCostosACaja: true, comisionTerminalBp: 360, horaCambioDeDia: '05:00' },
+        despues: { mostrarCostosACaja: false, comisionTerminalBp: null, horaCambioDeDia: '05:00' },
       },
     ]);
   });

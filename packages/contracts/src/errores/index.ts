@@ -87,6 +87,12 @@ export const CODIGOS_ERROR = {
   CAJA_CERRADA: 'CAJA_CERRADA',
   CAJA_YA_ABIERTA: 'CAJA_YA_ABIERTA',
   /**
+   * DP-26 · La caja abierta es de un DÍA DE TRABAJO anterior (`configuracion/dia-de-trabajo.ts`):
+   * no cobra hasta hacer su corte. Lo de hoy se sumaba al corte de aquel día. `datos` trae el lugar,
+   * el nombre de la caja, el día y la sesión, para que la pantalla ofrezca el corte pendiente.
+   */
+  CAJA_PENDIENTE_DE_CORTE: 'CAJA_PENDIENTE_DE_CORTE',
+  /**
    * DP-15.1 · Ese tipo de movimiento del cajón no es de este rol (la cajera sólo saca retiros;
    * el gasto, el depósito y el ajuste son de gerencia, administración y dueño).
    */

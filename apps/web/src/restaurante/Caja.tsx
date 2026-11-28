@@ -35,6 +35,9 @@ import { consultarPuente, invocarComando } from '~/cliente/api';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
 
+import { AvisoDeCortePendiente } from '~/caja/AvisoDeCortePendiente';
+import { leerPendienteDeCorte, type PendienteDeCorte } from '~/caja/corte-pendiente.ts';
+
 import { MovimientosDeCaja } from './MovimientosDeCaja';
 import { rotuloDeLaCuenta } from './cuenta-de-la-caja.ts';
 import type { Vocabulario } from '@morphiqpos/domain/vocabulario';
@@ -110,6 +113,8 @@ export interface ResumenDeTurno {
   readonly enOtraTerminal?: CajaEnOtraTerminal | null;
   /** `false` si la sucursal ya llenó su cupo de cajas: abrir aquí fallaría. */
   readonly puedoAbrir?: boolean;
+  /** DP-26 · La caja de un día de trabajo anterior que falta cortar; el servidor no deja cobrar. */
+  readonly pendienteDeCorte?: PendienteDeCorte | null;
 }
 
 /** La caja abierta en otra terminal, como la describe `caja.estado`. */
@@ -485,6 +490,8 @@ export function Caja({ filasIniciales, turnoInicial, onCobrar }: CajaProps) {
   const [ahora, setAhora] = useState(() => Date.now());
   /** El ticket sin consumo que espera confirmación para eliminarse. */
   const [aEliminar, setAEliminar] = useState<FilaDeCaja | null>(null);
+  /** DP-26 · Se hizo el corte sin conteo: lo que sigue es abrir la caja de hoy. */
+  const [corteHecho, setCorteHecho] = useState(false);
   /** El botón que abrió la confirmación: al cancelar, el foco vuelve ahí. */
   const disparador = useRef<HTMLElement | null>(null);
 
@@ -622,6 +629,7 @@ export function Caja({ filasIniciales, turnoInicial, onCobrar }: CajaProps) {
         setFilas(pendientes);
         setTurno(estado);
         setError(null);
+        setCorteHecho(false);
       })
       .catch((fallo: unknown) => {
         setError(fallo instanceof Error ? fallo.message : 'No se pudo abrir la caja.');
@@ -645,6 +653,29 @@ export function Caja({ filasIniciales, turnoInicial, onCobrar }: CajaProps) {
         setError(fallo instanceof Error ? fallo.message : 'No se pudo traer la caja.');
       });
   };
+
+  const pendienteDeCorte = leerPendienteDeCorte(turno);
+  /** Lo mismo desde el muro y desde la caja abierta: el aviso grande, con sus dos cortes. */
+  const avisoDeCorte = (
+    <AvisoDeCortePendiente
+      pendiente={pendienteDeCorte}
+      terminado={corteHecho && pendienteDeCorte === null}
+      alHacerElCorte={() => {
+        // DP-26 · Recarga completa a propósito: el corte relee la caja desde cero.
+        // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+        window.location.assign('/restaurante/cierre-diario-y-arqueo');
+      }}
+      alCambiarElEstado={releerTurno}
+      alTerminarSinConteo={() => {
+        setCorteHecho(true);
+      }}
+      alAbrirLaCajaDeHoy={() => {
+        setCorteHecho(false);
+        document.getElementById('caja-fondo-monedas')?.focus();
+      }}
+      className="max-w-3xl"
+    />
+  );
 
   if (falloDeCarga !== null) {
     return (
@@ -698,7 +729,8 @@ export function Caja({ filasIniciales, turnoInicial, onCobrar }: CajaProps) {
     const ajena = turno.enOtraTerminal ?? null;
     const puedoAbrir = turno.puedoAbrir !== false;
     return (
-      <main className="flex min-h-dvh items-center justify-center p-(--espacio-4)">
+      <main className="flex min-h-dvh flex-col items-center justify-center gap-(--espacio-4) p-(--espacio-4)">
+        {avisoDeCorte}
         <Superficie
           como="section"
           nivel={2}
@@ -829,6 +861,7 @@ export function Caja({ filasIniciales, turnoInicial, onCobrar }: CajaProps) {
         </nav>
       </header>
 
+      {avisoDeCorte}
       {error === null ? null : (
         <Aviso tono="peligro" titulo={error}>
           La lista quedó congelada con el último dato conocido.
