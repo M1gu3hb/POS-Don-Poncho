@@ -8,7 +8,7 @@ import {
   cajaPendienteDeCorte,
   diaDeTrabajo,
   horaCambioDeDia,
-  ZONA_DEL_NEGOCIO,
+  zonaUsable,
   type OpcionesDelDia,
 } from '@morphiqpos/domain/tiempo';
 
@@ -56,7 +56,7 @@ export async function leerReglaDelDia(
   ]);
   const valores = (configuracion?.valores ?? null) as Record<string, unknown> | null;
   return {
-    zona: organizacion?.zona_horaria ?? ZONA_DEL_NEGOCIO,
+    zona: zonaUsable(organizacion?.zona_horaria),
     horaCambio: horaCambioDeDia(valores?.[CLAVE_HORA_CAMBIO_DE_DIA]),
     nombres: nombresDeCajasEn(valores),
   };

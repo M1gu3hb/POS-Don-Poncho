@@ -8,5 +8,6 @@ export {
   diaEnPalabras,
   esHoraCambioDeDia,
   horaCambioDeDia,
+  zonaUsable,
   type OpcionesDelDia,
 } from './dia-de-trabajo.ts';

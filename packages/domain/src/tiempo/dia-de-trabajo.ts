@@ -22,6 +22,21 @@ export const HORA_CAMBIO_DE_DIA_POR_OMISION = '05:00';
 
 const HORA = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
+/**
+ * La zona, si `Intl` la entiende; si no, la del negocio. `organizaciones.zona_horaria` la usa Postgres
+ * (`at time zone`), que acepta nombres que `Intl` rechaza con `RangeError`: sin esto, una zona rara
+ * rompía el cobro Y el corte, que es justo la salida del candado.
+ */
+export function zonaUsable(zona: unknown): string {
+  if (typeof zona !== 'string' || zona.trim() === '') return ZONA_DEL_NEGOCIO;
+  try {
+    new Intl.DateTimeFormat('en-CA', { timeZone: zona.trim() });
+    return zona.trim();
+  } catch {
+    return ZONA_DEL_NEGOCIO;
+  }
+}
+
 /** «HH:MM» válida, o la de por omisión: una configuración rota no debe cerrar la caja de nadie. */
 export function horaCambioDeDia(valor: unknown): string {
   return typeof valor === 'string' && HORA.test(valor.trim())
@@ -75,7 +90,7 @@ export interface OpcionesDelDia {
  * del sábado.
  */
 export function diaDeTrabajo(instante: Date, opciones: OpcionesDelDia = {}): string {
-  const zona = opciones.zona ?? ZONA_DEL_NEGOCIO;
+  const zona = zonaUsable(opciones.zona);
   const cambio = minutosDe(horaCambioDeDia(opciones.horaCambio));
   const { ano, mes, dia, minutos } = deParedEn(instante, zona);
   return minutos < cambio ? aTexto(ano, mes, dia - 1) : aTexto(ano, mes, dia);

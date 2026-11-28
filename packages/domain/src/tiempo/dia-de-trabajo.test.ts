@@ -7,6 +7,7 @@ import {
   diaEnPalabras,
   esHoraCambioDeDia,
   horaCambioDeDia,
+  zonaUsable,
 } from './dia-de-trabajo.ts';
 
 /** Una hora de la Ciudad de México (UTC−6 todo el año desde 2022). */
@@ -62,5 +63,13 @@ describe('DP-26 · el día de trabajo empieza a las 05:00 de la Ciudad de Méxic
     expect(avisoDeCajaPendiente('Caja 1', '2026-11-22')).toBe(
       'La Caja 1 sigue abierta desde el domingo 22-11. Haz su corte antes de cobrar.',
     );
+  });
+
+  it('una zona que Intl no entiende cae en la del negocio en vez de romper el cobro y el corte', () => {
+    expect(zonaUsable('America/Tijuana')).toBe('America/Tijuana');
+    expect(zonaUsable('Zona/Inexistente')).toBe('America/Mexico_City');
+    expect(zonaUsable('')).toBe('America/Mexico_City');
+    expect(zonaUsable(null)).toBe('America/Mexico_City');
+    expect(() => diaDeTrabajo(new Date(), { zona: 'Zona/Inexistente' })).not.toThrow();
   });
 });
