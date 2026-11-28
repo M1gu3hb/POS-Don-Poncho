@@ -22,6 +22,10 @@
  * `--emitir-sql <carpeta>` no se conecta a nada: escribe los cuatro textos (respaldo, ensayo, en
  * serio y verificación) para correrlos TAL CUAL por el canal SQL del proyecto cuando esta máquina
  * no alcanza el 5432. Es el mismo texto que corre aquí; no se edita a mano.
+ *
+ * `--alinear-alta <correlación de la separación>` es sólo para una separación hecha antes de que el
+ * guion igualara el `created_at` de la caja de hoy a su apertura (la del 28-11-2026): hace eso y
+ * nada más (`sqlDeAlinearLaAltaDeHoy`), también en ensayo por omisión y también con `--emitir-sql`.
  */
 import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -32,6 +36,7 @@ import { argumento, cargarEntorno } from './lib/guion.mjs';
 import { exigirConexionDirecta, leerEnSoloLectura } from './lib/lectura-segura.mjs';
 import {
   MARCA_DE_ENSAYO,
+  sqlDeAlinearLaAltaDeHoy,
   sqlDeLaSeparacion,
   sqlDeLaVerificacion,
   sqlDelRespaldo,
@@ -45,6 +50,7 @@ const dia = argumento('corte');
 const persona = argumento('persona');
 const enSerio = process.argv.includes('--en-serio');
 const emitir = argumento('emitir-sql');
+const alinear = argumento('alinear-alta');
 if (slug === null || sesionId === null || dia === null || persona === null) {
   console.error(
     'Uso: separar-caja-olvidada.mjs --org <slug> --sesion <uuid> --corte AAAA-MM-DD ' +
@@ -80,6 +86,30 @@ const sello = new Date()
   .replace('.', '')
   .slice(0, 18);
 const datos = { organizacionId: negocio.id, sesionId, dia, persona };
+
+if (alinear !== null && emitir !== null) {
+  const carpeta = carpetaFuera(emitir);
+  const ensayo = sqlDeAlinearLaAltaDeHoy({
+    ...datos,
+    correlacionDeLaSeparacion: alinear,
+    ensayo: true,
+  });
+  const serio = sqlDeAlinearLaAltaDeHoy({
+    ...datos,
+    correlacionDeLaSeparacion: alinear,
+    ensayo: false,
+  });
+  writeFileSync(join(carpeta, `${sello}-alinear-1-ensayo.sql`), ensayo.sql, {
+    encoding: 'utf8',
+    flag: 'wx',
+  });
+  writeFileSync(join(carpeta, `${sello}-alinear-2-en-serio.sql`), serio.sql, {
+    encoding: 'utf8',
+    flag: 'wx',
+  });
+  console.log(`✓ Textos de la alta en ${carpeta} (correlación en serio: ${serio.correlacion}).`);
+  process.exit(0);
+}
 
 if (emitir !== null) {
   const carpeta = carpetaFuera(emitir);
@@ -143,6 +173,29 @@ function imprimirReporte(reporte) {
 }
 
 await cliente.connect();
+if (alinear !== null) {
+  try {
+    const { sql } = sqlDeAlinearLaAltaDeHoy({
+      ...datos,
+      correlacionDeLaSeparacion: alinear,
+      ensayo: !enSerio,
+    });
+    const resultados = await cliente.query(sql);
+    const ultimo = Array.isArray(resultados) ? resultados[resultados.length - 1] : resultados;
+    console.log(`✓ Alta de la caja de hoy alineada: ${JSON.stringify(ultimo.rows[0]?.reporte)}`);
+  } catch (error) {
+    const mensaje = error instanceof Error ? error.message : String(error);
+    if (!enSerio && mensaje.startsWith(MARCA_DE_ENSAYO)) {
+      console.log(`◦ ENSAYO (revirtió): ${mensaje.slice(MARCA_DE_ENSAYO.length).trim()}`);
+    } else {
+      console.error(`✗ ${mensaje}`);
+      process.exitCode = 1;
+    }
+  } finally {
+    await cliente.end();
+  }
+  process.exit();
+}
 try {
   // 1 · EL RESPALDO, antes de tocar nada.
   const respaldo = await leerEnSoloLectura(cliente, async () => {

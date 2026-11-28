@@ -26,6 +26,14 @@ export function sqlDeLaSeparacion(datos: DatosDeLaSeparacion): {
   readonly sql: string;
   readonly correlacion: string;
 };
+export function sqlDeAlinearLaAltaDeHoy(datos: {
+  readonly organizacionId: string;
+  readonly sesionId: string;
+  readonly correlacionDeLaSeparacion: string;
+  readonly persona: string;
+  readonly ensayo?: boolean;
+  readonly correlacion?: string;
+}): { readonly sql: string; readonly correlacion: string };
 export function sqlDelRespaldo(datos: {
   readonly organizacionId: string;
   readonly sesionId: string;

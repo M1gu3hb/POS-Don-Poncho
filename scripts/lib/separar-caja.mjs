@@ -432,8 +432,11 @@ begin
   -- 10 · LA CAJA DE HOY: sigue abierta, desde un minuto antes de lo primero de hoy, sin fondo (el
   --      de $ del día olvidado se fue con su apertura).
   v_nota_apertura := 'Separada por soporte el ' || v_hoy_local || ' de la caja del ' || v_dia_local;
+  -- Y nace cuando abre (\`created_at\` = apertura), como toda caja: Registros la pone en su periodo
+  -- por esa fecha, y con la del día olvidado su corte de esta noche salía también en aquel día.
   update sesiones_caja
      set abierta_en = v_abierta_hoy,
+         created_at = v_abierta_hoy,
          fondo_inicial_centavos = 0,
          fondo_monedas_centavos = 0,
          fondo_chicos_centavos = 0,
@@ -485,7 +488,8 @@ begin
                    and x.folio = v_folio and x.efectivo_esperado_centavos = v_esperado
                    and x.cerrada_en >= x.abierta_en)
      or not exists (select 1 from sesiones_caja x where x.id = v_sesion and x.estado = 'abierta'
-                   and x.abierta_en = v_abierta_hoy and x.fondo_inicial_centavos = 0) then
+                   and x.abierta_en = v_abierta_hoy and x.created_at = v_abierta_hoy
+                   and x.fondo_inicial_centavos = 0) then
     raise exception 'SEPARAR: las dos sesiones no quedaron como debían. Se regresó todo.';
   end if;
 
@@ -533,6 +537,102 @@ select payload -> 'reporte' as reporte
  where correlation_id = ${corr}
    and accion = '${ACCION_DE_SEPARAR}'
    and payload ->> 'papel' = 'corte del día olvidado';
+${FIN_DEL_TEXTO}
+`;
+  return { sql: sql.replaceAll(MARCA_DE_HUELLA, huellaDelTexto(sql)), correlacion };
+}
+
+/**
+ * DP-26 · LA ALTA DE LA CAJA DE HOY, para una separación hecha antes de que el bloque de arriba la
+ * pusiera (la del 28-11-2026). La caja que se quedó abierta conservaba el `created_at` del día
+ * olvidado, y Registros lista un corte por su alta O por su cierre: el de esta noche habría salido
+ * también en aquel día. Esto sólo iguala `created_at` a `abierta_en` —como nace toda caja— y lo
+ * audita; no toca dinero. Exige la auditoría de la separación y la caja todavía abierta.
+ *
+ * @param {{ organizacionId: string, sesionId: string, correlacionDeLaSeparacion: string,
+ *           persona: string, ensayo?: boolean, correlacion?: string }} datos
+ */
+export function sqlDeAlinearLaAltaDeHoy(datos) {
+  const correlacion = datos.correlacion ?? randomUUID();
+  const ensayo = datos.ensayo !== false;
+  const org = uuidLiteral(datos.organizacionId, '--org');
+  const sesion = uuidLiteral(datos.sesionId, '--sesion');
+  const corr = uuidLiteral(correlacion, 'correlación');
+  const separacion = uuidLiteral(datos.correlacionDeLaSeparacion, '--alinear-alta');
+  if (typeof datos.persona !== 'string' || datos.persona.trim() === '') {
+    throw new Error('--persona: falta quién lo hace.');
+  }
+  const persona = textoLiteral(datos.persona);
+  const sql = `-- DP-26 · alinear la alta de la caja de hoy · ${ensayo ? 'ENSAYO (revierte)' : 'EN SERIO'} · correlación ${correlacion}
+do $alinear$
+declare
+  v_org        constant uuid    := ${org};
+  v_sesion     constant uuid    := ${sesion};
+  v_ensayo     constant boolean := ${ensayo ? 'true' : 'false'};
+  v_huella     constant text    := '${MARCA_DE_HUELLA}';
+  v_identidad  uuid;
+  s            sesiones_caja%rowtype;
+  v_reporte    jsonb;
+begin
+  if md5(regexp_replace(replace(split_part(current_query(), '-- FIN' || '-DP26', 1), v_huella, ''),
+                        '\\s+', '', 'g')) <> v_huella then
+    raise exception 'ALINEAR: este texto no es exactamente el que escribió el guion (huella %). No se tocó nada.', v_huella;
+  end if;
+  perform set_config('lock_timeout', '15s', true);
+
+  select i.id into v_identidad
+    from empleos e
+    join personas p on p.id = e.persona_id
+    join identidades i on i.persona_id = p.id
+   where e.organizacion_id = v_org and e.rol = 'dueno' and p.nombre = ${persona}
+   order by e.activo desc
+   limit 1;
+  if v_identidad is null then
+    raise exception 'ALINEAR: «%» no es dueño de este negocio.', ${persona};
+  end if;
+
+  -- El candado del cierre, igual que al separar.
+  perform 1
+     from sesiones_caja c
+    where c.organizacion_id = v_org
+      and c.estado = 'abierta'
+      and c.sucursal_id = (select x.sucursal_id from sesiones_caja x
+                            where x.id = v_sesion and x.organizacion_id = v_org)
+    order by c.id
+      for update;
+  select * into s from sesiones_caja where id = v_sesion and organizacion_id = v_org for update;
+  if not found or s.estado <> 'abierta' then
+    raise exception 'ALINEAR: la caja % no está abierta. No se toca.', v_sesion;
+  end if;
+  if not exists (select 1 from auditoria a
+                  where a.organizacion_id = v_org and a.correlation_id = ${separacion}
+                    and a.accion = '${ACCION_DE_SEPARAR}' and a.entidad_id = v_sesion
+                    and a.payload ->> 'papel' = 'caja de hoy') then
+    raise exception 'ALINEAR: la caja % no salió de una separación con la correlación dada. No se toca.', v_sesion;
+  end if;
+  if s.created_at >= s.abierta_en then
+    raise exception 'ALINEAR: la caja ya nace cuando abre (% / %). No hay nada que hacer.', s.created_at, s.abierta_en;
+  end if;
+
+  update sesiones_caja set created_at = s.abierta_en
+   where id = v_sesion and organizacion_id = v_org and estado = 'abierta';
+
+  v_reporte := jsonb_build_object('v', 1, 'ensayo', v_ensayo, 'sesion', v_sesion,
+                                  'created_at_antes', s.created_at, 'created_at', s.abierta_en,
+                                  'abierta_en', s.abierta_en, 'separacion', ${separacion});
+  insert into auditoria (organizacion_id, identidad_id, terminal_id, accion, entidad, entidad_id, payload, correlation_id)
+  values (v_org, v_identidad, null, '${ACCION_DE_SEPARAR}', 'sesion_caja', v_sesion,
+          jsonb_build_object('v', 1, 'comando', '${ACCION_DE_SEPARAR}', 'ticket', 'DP-26', 'persona', ${persona},
+                             'papel', 'alta de la caja de hoy', 'reporte', v_reporte),
+          ${corr});
+  if v_ensayo then
+    raise exception '${MARCA_DE_ENSAYO} %', v_reporte::text;
+  end if;
+end
+$alinear$;
+select payload -> 'reporte' as reporte
+  from auditoria
+ where correlation_id = ${corr} and payload ->> 'papel' = 'alta de la caja de hoy';
 ${FIN_DEL_TEXTO}
 `;
   return { sql: sql.replaceAll(MARCA_DE_HUELLA, huellaDelTexto(sql)), correlacion };
