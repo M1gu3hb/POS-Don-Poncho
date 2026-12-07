@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, realpathSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 
@@ -26,6 +26,12 @@ function vite(): Vite {
 /** Un módulo como lo resuelve la app (pnpm no lo deja a la vista de la raíz). */
 function desdeLaWeb(modulo: string): string {
   return createRequire(join(WEB, 'package.json')).resolve(modulo).replaceAll('\\', '/');
+}
+
+/** El `@tanstack/react-query` de la app, en su versión de módulos (la que Vite elige al importarlo). */
+function reactQuery(): string {
+  const raiz = realpathSync(join(WEB, 'node_modules', '@tanstack', 'react-query'));
+  return join(raiz, 'build', 'modern', 'index.js').replaceAll('\\', '/');
 }
 
 function codigoDe(salida: unknown): string {
@@ -67,6 +73,9 @@ export async function empaquetarArnes(): Promise<string> {
         { find: /^react\/jsx-runtime$/, replacement: desdeLaWeb('react/jsx-runtime') },
         { find: /^react-dom$/, replacement: desdeLaWeb('react-dom') },
         { find: /^react-dom\/client$/, replacement: desdeLaWeb('react-dom/client') },
+        // DP-27 · El arnés del cierre monta su `QueryClientProvider`: el MISMO módulo que el de las
+        // piezas de la app, o sus consultas no verían el cliente.
+        { find: /^@tanstack\/react-query$/, replacement: reactQuery() },
         { find: /^@\//, replacement: `${join(WEB, 'heredado').replaceAll('\\', '/')}/` },
         { find: /^~\//, replacement: `${join(WEB, 'src').replaceAll('\\', '/')}/` },
       ],

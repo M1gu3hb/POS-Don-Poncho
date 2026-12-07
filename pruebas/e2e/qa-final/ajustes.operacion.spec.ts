@@ -22,7 +22,7 @@ import { VariosAparatos } from './arnes/varios-aparatos.ts';
  *     de Playwright. Las pestañas del candado NO llevan la marca de «PIN ya tecleado» que el arnés les
  *     deja a las demás (esa marca no se borra nunca, y justo eso es lo que se prueba): cada una entra
  *     tecleando el PIN, como `pin-al-abrir.spec.ts`.
- *   descargar_pdf_corte_auto — «PDF del corte al cerrar» (Caja): con la casilla encendida el cierre
+ *   descargar_pdf_corte_auto — «El corte al cerrar» (Caja): con la casilla encendida el cierre
  *     del día baja el PDF del corte solo; apagada, no baja nada.
  */
 
@@ -155,7 +155,8 @@ test.describe('la operación', () => {
 
       async function fijarDescarga(encendida: boolean): Promise<void> {
         await irASeccion(page, 'caja');
-        const region = tarjeta(page, 'PDF del corte al cerrar');
+        // DP-27 · La tarjeta se llama «El corte al cerrar»; su primer interruptor sigue siendo el del PDF.
+        const region = tarjeta(page, 'El corte al cerrar');
         const interruptor = region.getByRole('switch').first();
         await expect(interruptor).toBeVisible();
         if ((await interruptor.getAttribute('aria-checked')) !== String(encendida)) {

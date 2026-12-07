@@ -115,6 +115,8 @@ async function imprimirConElNavegador({ modo, title, ancho, objetivo }) {
 /**
  * DP-27 · `objetivo`: el nodo a imprimir, si quien llama lo sabe (el corte en el rollo se monta fuera
  * de la pantalla y buscarlo por selector no es seguro). Sin él, el primero visible, como siempre.
+ *
+ * @param {{ mode?: string, title?: string, ancho?: unknown, objetivo?: Element | null }} [opciones]
  */
 export function printDocument({ mode = 'letter', title = 'Documento', ancho, objetivo: elDado } = {}) {
   const modo = mode === 'thermal' ? 'thermal' : 'letter';

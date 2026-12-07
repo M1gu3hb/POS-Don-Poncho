@@ -153,8 +153,9 @@ export const AJUSTES_DE_TARJETAS: Readonly<Record<string, AjustesDeUnaTarjeta>> 
       },
     ],
   },
+  // DP-27 · La tarjeta del PDF creció: ahora dice cómo sale el corte al cerrar, en PDF y en el rollo.
   'pdf-al-cerrar': {
-    titulo: 'PDF del corte al cerrar',
+    titulo: 'El corte al cerrar',
     campos: [
       {
         tipo: 'interruptor',
@@ -162,6 +163,14 @@ export const AJUSTES_DE_TARJETAS: Readonly<Record<string, AjustesDeUnaTarjeta>> 
         etiqueta: 'Abrir PDF automático al cerrar caja',
         ayuda: 'Muestra el reporte para imprimir/descargar al cerrar el corte.',
         porOmision: true,
+      },
+      {
+        tipo: 'interruptor',
+        clave: 'imprimir_corte_en_ticket',
+        etiqueta: 'Imprimir el corte en la impresora de tickets',
+        ayuda:
+          'Al cerrar la caja sale un corte corto en el rollo de la impresora de tickets (58 u 80 mm, el mismo ancho del ticket). El PDF completo sigue en Registros → Cortes.',
+        porOmision: false,
       },
     ],
   },

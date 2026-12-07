@@ -69,7 +69,7 @@ export const SECCIONES: readonly Seccion[] = [
     id: 'caja',
     nombre: 'Caja',
     grupo: 'negocio',
-    paraQue: 'Las cajas y sus nombres, el PIN en retiros y el PDF del corte al cerrar.',
+    paraQue: 'Las cajas y sus nombres, el PIN en retiros y el corte al cerrar (PDF o ticket).',
   },
   {
     id: 'salon',
@@ -372,11 +372,11 @@ export const TARJETAS: readonly Tarjeta[] = [
   {
     id: 'pdf-al-cerrar',
     seccion: 'caja',
-    titulo: 'PDF del corte al cerrar',
+    titulo: 'El corte al cerrar',
     componente: 'TarjetaDeAjustes',
     grupo: 'pdf-al-cerrar',
     visiblePara: 'todos',
-    guarda: ['descargar_pdf_corte_auto'],
+    guarda: ['descargar_pdf_corte_auto', 'imprimir_corte_en_ticket'],
     con: GENERICO,
   },
 

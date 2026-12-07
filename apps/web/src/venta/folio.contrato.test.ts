@@ -195,6 +195,16 @@ const NO_PINTA: readonly { archivo: string; contiene: string; razon: string }[] 
     razon: 'pinta el folio del corte que corteEnTicket sacó de `folioDe`',
   },
   {
+    archivo: 'src/corte/ticket/CorteEnElRollo.tsx',
+    contiene: 'papel.folio',
+    razon: 'título de la vista previa y del trabajo: el folio que corteEnTicket sacó de `folioDe`',
+  },
+  {
+    archivo: 'src/corte/ticket/CorteEnElRolloAlCerrar.tsx',
+    contiene: 'papel.folio',
+    razon: 'título del trabajo de impresión: el folio que corteEnTicket sacó de `folioDe`',
+  },
+  {
     archivo: 'src/corte/ticket/hoja-de-prueba.ts',
     contiene: 'folio',
     razon:

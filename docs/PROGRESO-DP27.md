@@ -4,8 +4,8 @@
 
 ## Estado
 
-- **Paso actual:** Commit 1 listo para commit (puertas en verde); sigue el Commit 2 (la clave y el corte al cerrar).
-- **Commits locales sin subir:** ninguno.
+- **Paso actual:** Commit 2 (la clave y el corte al cerrar): código y pruebas escritos; corriendo mutaciones y puertas.
+- **Commits locales sin subir:** ninguno a `main`. El Commit 1 (`c6a1620`) está sólo en la rama de trabajo `origin/ccr-953278ef-tul6jo`.
 - **Agentes corriendo:** ninguno.
 - **Ojo en este contenedor:** `pnpm typecheck` truena en turbo («Exec format error»); se corre `pnpm -r run typecheck` y los tres `tsc -p` de la raíz. `verify:aspecto` necesita `git fetch --unshallow origin main` (base `cf12dcd`). La impresora falsa: `MORPHIQPOS_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome pnpm test:impresion`.
 - **Base:** `main` = `origin/main` = `b9a524f` (DP-26), limpio. Rama de trabajo local `ccr-953278ef-tul6jo` (idéntica a `main`).
@@ -39,3 +39,14 @@ decidieron con D1–D10 y la Parte 4 (DP-D234):
   `folio.contrato.test.ts` sus folios (ya vestidos por el servidor).
 - Puertas del Commit 1: format, lint, typecheck (por paquete), verify:heredado/aspecto/adopcion/estilos/estructura/residuos/
   pruebas, `pnpm test:unit` (722 archivos, 7,700 pruebas) y `pnpm test:impresion` (52) en verde.
+- Commit 2: clave `imprimir_corte_en_ticket` (puente, `ConfigContext.jsx`, `CLAVES_EDITABLES`), tarjeta «El corte al cerrar»
+  con su segundo interruptor; `salida-del-rollo.ts` (cuándo sale solo, sin React), `use-corte-en-el-rollo.ts` (las consultas),
+  `CorteEnElRolloAlCerrar.tsx` (en la página, sale solo una vez) y `CorteEnElRollo.tsx` (botón, vista previa, avisos) montados en
+  Caja y en el cierre diario. Pruebas: `salida-del-rollo.test.ts` (8), `corte-al-cerrar.contrato.test.ts` (4) y
+  `pruebas/impresion/corte-al-cerrar.spec.ts` (6, con la app falsa). DP-D237 escrita. Las e2e que buscaban «PDF del corte al
+  cerrar» ya buscan «El corte al cerrar».
+- Mutaciones (Commit 2, `vitest` + la impresora falsa en cada una): 17 de 18 destructivas fallaban; la que PASABA era quitar la
+  clave de `CLAVES_EDITABLES` (el servidor rechazaría guardar el interruptor y nadie lo vería): se cerró con
+  `el-servidor-guarda-cada-tarjeta.contrato.test.ts` (ahora falla; reordenar la lista pasa). 4 inocuas pasan. `verify:adopcion`
+  declara los estados de las dos piezas nuevas. La spec del cierre le pide la hoja al arnés (`pruebas/tsconfig.json` no resuelve
+  `~/`). El mapa de QA no se regeneró (ya estaba atrasado en `main`); sí `efectos.json`.

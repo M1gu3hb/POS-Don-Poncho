@@ -19,6 +19,7 @@ import { aMonocromo } from '~/impresion/termico/monocromo';
 import { perfilPorOmision } from '~/impresion/termico/perfil';
 import { aBase64, armarTrabajo } from '~/impresion/termico/trabajo';
 
+import { desmontarElCierre, hojaDelDomingo, montarElCierre } from './arnes-del-cierre';
 import { imprimirElCorte, montarElCorte } from './arnes-del-corte';
 
 const VENTA = {
@@ -282,6 +283,10 @@ window.arnes = {
   // DP-27 · El corte en el rollo (`arnes-del-corte.jsx`).
   imprimirElCorte,
   montarElCorte,
+  // DP-27 · El corte al cerrar, como en Caja (`arnes-del-cierre.jsx`).
+  montarElCierre,
+  desmontarElCierre,
+  hojaDelDomingo,
   imprimirPorLaApp,
   montar,
   montarCorte,

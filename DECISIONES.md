@@ -4614,3 +4614,46 @@ del corte son `copias_de_impresion.corte`, como ya estaba. `printDocument` acept
 de siempre; el corte siempre lo pasa, para no depender de qué otro `.ticket-printable` esté montado.
 
 **Consecuencias.** `pie-de-la-copia.test.ts` y la prueba de dos copias de la impresora falsa.
+
+## DP-D237 · DP-27 · El interruptor y el corte al cerrar: quién imprime, cuándo y dónde vive · 06-12-2026
+
+**Contexto.** D2–D5: el corte corto sale en el rollo sólo si el dueño enciende «Imprimir el corte en la impresora de tickets»;
+dentro de la app y con un aparato que imprime el corte, solo y una vez; si no, un botón. El diálogo «Caja cerrada» de `/caja` es
+un diálogo de Radix: al cerrarse desmonta lo que tiene adentro.
+
+**Decisión.**
+- **La clave** `imprimir_corte_en_ticket` (booleana, falsa por omisión) entra por el camino genérico: valores por omisión del
+  puente y de `ConfigContext.jsx`, `CLAVES_EDITABLES`, y un segundo interruptor en la tarjeta de la sección Caja, que ahora se
+  llama **«El corte al cerrar»** (antes «PDF del corte al cerrar»: ya no habla sólo del PDF). Sin validación propia en el
+  servidor: el puente ya acepta booleanos en las claves editables y la pantalla sólo enciende con `=== true`.
+- **Dos piezas.** `CorteEnElRolloAlCerrar` (invisible) vive en la PÁGINA, como `CorteAutoDownloader`: pinta el papel fuera de
+  la pantalla y lo manda UNA vez por `printDocument({ objetivo })` (el avance y los errores, la barra de impresión de siempre).
+  `CorteEnElRollo` vive en el diálogo: el botón «Imprimir corte en ticket», la vista previa (el papel tal como sale) y los
+  avisos. Comparten la consulta de la hoja (una sola lectura de `caja.hoja_del_corte`) y una marca de «ya salió solo» por sesión
+  de caja, que impide un segundo papel si la página se vuelve a pintar y deja al diálogo decir «se mandó a la impresora».
+- **El interruptor y el ancho se leen del servidor al cerrar** (`ConfiguracionNegocio`), no de lo que la pantalla leyó al
+  abrir: encenderlo en otro aparato vale en el siguiente cierre.
+- **Ninguno espera al otro ni al PDF.** Si la hoja no se lee, no sale papel: el diálogo lo dice («No salió papel. La caja sí se
+  cerró; el corte queda en Registros → Cortes») con «Reintentar». Si el reintento lee la hoja en un aparato que imprime el corte,
+  **sale solo, una vez**: es lo que había fallado (y la marca impide un segundo).
+- **El cierre diario** (`/restaurante/cierre-diario-y-arqueo`) monta las dos piezas junto a su PDF.
+
+**Alternativas descartadas.** Imprimir desde el diálogo (cerrarlo a media impresión desmonta el papel); leer el interruptor
+del `ConfigContext` (se lee una vez al abrir); abrir el diálogo del navegador solo sin la app (D5 lo prohíbe).
+
+**Consecuencias.** `salida-del-rollo.test.ts` (cuándo sale solo, sin React), `corte-al-cerrar.contrato.test.ts` (dónde se monta
+cada pieza en Caja y en el cierre diario) y `pruebas/impresion/corte-al-cerrar.spec.ts` (con la app falsa y un navegador: sale
+una vez aunque la página se vuelva a pintar; dos copias del corte, dos cortes; apagado no lee ni la hoja; sin la app o con un
+aparato que no imprime el corte, nada solo; la hoja que falla no da papel). `printDocument` declara sus opciones con JSDoc para
+que el código en TypeScript pueda pasarle `objetivo`. Las pruebas de extremo a extremo que buscaban la tarjeta por su título
+viejo ya buscan «El corte al cerrar».
+
+**Un hueco que se cerró de paso.** Al mutar, quitar `imprimir_corte_en_ticket` de `CLAVES_EDITABLES` pasaba TODO en verde: la
+tarjeta se habría pintado y el servidor habría rechazado el guardado («no es un campo editable»). Nuevo contrato general,
+`el-servidor-guarda-cada-tarjeta.contrato.test.ts`: cada clave que una tarjeta guarda por el camino genérico la acepta el puente
+(llama a `guardarConfiguracionParcial` con una transacción vacía: la lista se revisa antes de tocar la base). Hoy las 47 claves
+de las tarjetas genéricas pasan.
+
+**El mapa de QA.** `qa/qa-final/datos/efectos.json` lleva el renglón de la clave nueva (sus pruebas). `MATRIZ.md` y
+`matriz.json` NO se regeneraron: en `main` ya estaban atrasados y regenerarlos metía ~700 renglones ajenos a DP-27; los huecos
+que quedan (`hora_cambio_de_dia`, `mh_avisos_quitados_`, `tarjeta:portal-orden-del-menu`) son de antes.

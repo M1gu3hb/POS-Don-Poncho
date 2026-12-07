@@ -1204,6 +1204,30 @@ export const SIN_ESTADO = [
       'DP-27 · Es el PAPEL del corte en el rollo: no tiene operación que falle. Si la hoja no se puede leer, quien la lee pinta su Aviso y NO sale papel: un corte con ceros en el rollo es peor que ninguno.',
   },
   {
+    pantalla: 'corte/ticket/CorteEnElRollo',
+    estado: 'vacio',
+    razon:
+      'DP-27 · Es un BOTÓN («Imprimir corte en ticket») de un corte que ya existe: siempre hay papel que enseñar. Con el interruptor apagado no se pinta nada (D3), que no es un vacío sino «esto no está encendido».',
+  },
+  {
+    pantalla: 'corte/ticket/CorteEnElRolloAlCerrar',
+    estado: 'vacio',
+    razon:
+      'DP-27 · No se ve: manda el corte recién cerrado a la impresora de tickets, fuera de la pantalla. Siempre hay un corte (la caja se acaba de cerrar).',
+  },
+  {
+    pantalla: 'corte/ticket/CorteEnElRolloAlCerrar',
+    estado: 'cargando',
+    razon:
+      'DP-27 · No se ve: mientras lee la hoja no pinta nada. La espera la enseña `CorteEnElRollo` (en «Caja cerrada» o junto al PDF del cierre diario), que lee la MISMA consulta.',
+  },
+  {
+    pantalla: 'corte/ticket/CorteEnElRolloAlCerrar',
+    estado: 'error',
+    razon:
+      'DP-27 · No se ve: si la hoja no se lee, NO imprime. El Aviso con «Reintentar» lo pinta `CorteEnElRollo` (en «Caja cerrada» o junto al PDF del cierre diario), que lee la MISMA consulta; la impresión que falla la dice la barra de impresión de siempre.',
+  },
+  {
     pantalla: 'configuracion/SelectorDeApariencia',
     estado: 'cargando',
     razon:

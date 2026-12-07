@@ -32,6 +32,8 @@ import PreCuentaTicket from '@/components/tickets/PreCuentaTicket';
 import LiquidarPropinasDialog from '@/components/propinas/LiquidarPropinasDialog';
 import CorteViewerDialog from '@/components/cortes/CorteViewerDialog';
 import CorteAutoDownloader from '@/components/cortes/CorteAutoDownloader';
+import { CorteEnElRollo } from '~/corte/ticket/CorteEnElRollo';
+import { CorteEnElRolloAlCerrar } from '~/corte/ticket/CorteEnElRolloAlCerrar';
 import { printDocument } from '@/lib/print';
 import CorteHistorialList from '@/components/cortes/CorteHistorialList';
 import ResumenDelDia from '@/components/caja/ResumenDelDia';
@@ -1986,6 +1988,9 @@ export default function Caja() {
               >
                 <Printer className="w-4 h-4" /> Imprimir / descargar
               </Button>
+              {/* DP-27 · El corte corto en el rollo: sólo con «Imprimir el corte en la impresora de
+                  tickets» encendido; si salió solo, lo dice, y el botón queda para otra copia. */}
+              <CorteEnElRollo sesionCajaId={corteCerrado?.id} />
               {/* DP-24 · Ya con el corte hecho, las propinas que queden se liquidan aquí mismo. La
                   caja ya cerró: esta entrega no cambia el corte (es la del Tablero). */}
               {PUEDEN_ADMINISTRAR_LA_CAJA.includes(miPuesto) && tipsEnabled(config) && (
@@ -2034,6 +2039,11 @@ export default function Caja() {
       {autoDownloadCorte && (
         <CorteAutoDownloader corte={autoDownloadCorte} onDone={() => setAutoDownloadCorte(null)} />
       )}
+
+      {/* DP-27 · El corte corto que sale solo en la impresora de tickets (con el interruptor
+          encendido y un aparato que imprime el corte). Vive en la página: cerrar el diálogo no le
+          quita el papel. No espera al PDF ni lo detiene. */}
+      {corteCerrado?.id && <CorteEnElRolloAlCerrar key={corteCerrado.id} sesionCajaId={corteCerrado.id} />}
     </div>
   );
 }

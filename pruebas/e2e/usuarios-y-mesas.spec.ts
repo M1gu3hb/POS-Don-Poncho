@@ -147,8 +147,9 @@ test.describe('usuarios y mesas (DP-14, ronda 2)', () => {
       await gerente.goto('/configuracion?tab=usuarios');
       await expect(gerente.getByRole('tab', { name: 'Personas y seguridad' })).toBeVisible();
       await expect(fila(gerente, 'Beatriz S. la gerente')).toContainText('Gerente');
-      // DP-21 · Bloque 21: la sección «Caja» también lleva «PDF del corte al cerrar», que la gerente
-      // ya veía en Operación; lo de mando (las cajas, el PIN en retiros, los descuentos) no.
+      // DP-21 · Bloque 21: la sección «Caja» también lleva «El corte al cerrar» (antes «PDF del
+      // corte al cerrar»), que la gerente ya veía en Operación; lo de mando (las cajas, el PIN en
+      // retiros, los descuentos) no.
       await gerente.goto('/configuracion?seccion=caja');
       await expect(gerente.getByRole('region', { name: 'Cajas abiertas a la vez' })).toHaveCount(0);
       await expect(gerente.getByRole('region', { name: 'Permitir descuentos' })).toHaveCount(0);

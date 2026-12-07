@@ -79,6 +79,8 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { ErrorApi, consultarPuente, invocarComando } from '~/cliente/api';
 import { cajaDeEstaTerminal } from '~/cliente/caja-de-la-terminal';
 import { CorteEnPdf } from '~/corte/CorteEnPdf';
+import { CorteEnElRollo } from '~/corte/ticket/CorteEnElRollo';
+import { CorteEnElRolloAlCerrar } from '~/corte/ticket/CorteEnElRolloAlCerrar';
 import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
 
@@ -405,6 +407,10 @@ export function CierreDiario({ datosIniciales }: CierreDiarioProps) {
         {/* El PDF del cierre (§9.3), que se baja solo si quien cerró dejó encendido el
             interruptor y el negocio no apagó la descarga automática (C.6 de la 2.4). */}
         <CorteEnPdf sesionCajaId={corte.sesionCajaId} descargarAlCerrar={alImprimir} />
+        {/* DP-27 · Y el corte corto en el rollo, si el negocio lo encendió: sale solo en un aparato
+            que imprime el corte; si no, el botón. Ninguno espera al otro. */}
+        <CorteEnElRolloAlCerrar sesionCajaId={corte.sesionCajaId} />
+        <CorteEnElRollo sesionCajaId={corte.sesionCajaId} />
       </div>
     );
   }

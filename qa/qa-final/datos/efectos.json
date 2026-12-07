@@ -158,6 +158,17 @@
     "estado": "comprobado",
     "nota": "Prueba en Windows, iMin (Chromium 99) y teléfono, con la casilla encendida y apagada; el cierre no depende del PDF (el aviso dice «La caja se cerró. No se pudo guardar el PDF…»)."
   },
+  "imprimir_corte_en_ticket": {
+    "efecto": "Encendido: al cerrar la caja sale un corte corto en el rollo de la impresora de tickets (solo, en un aparato que imprime el corte; si no, con el botón «Imprimir corte en ticket»). Apagado: nada cambia.",
+    "valores": ["true", "false"],
+    "pruebas": [
+      "apps/web/src/corte/ticket/salida-del-rollo.test.ts",
+      "apps/web/src/corte/ticket/corte-al-cerrar.contrato.test.ts",
+      "pruebas/impresion/corte-al-cerrar.spec.ts"
+    ],
+    "estado": "comprobado",
+    "nota": "DP-27 · Con la app falsa y un navegador: sale una vez; apagado no lee ni la hoja; sin la app o con un aparato que no imprime el corte, sólo el botón; la hoja que falla no da papel."
+  },
   "descuentos_permitidos": {
     "efecto": "Apagado: nadie puede aplicar descuentos (la pantalla no los ofrece y el servidor los rechaza).",
     "valores": ["true", "false"],

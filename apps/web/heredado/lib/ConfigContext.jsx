@@ -52,6 +52,7 @@ const DEFAULT_CONFIG = {
   pdf_footer: '',
   footer_text: '',
   descargar_pdf_corte_auto: true,
+  imprimir_corte_en_ticket: false,
   formato_export_default: 'csv',
   colorear_importes_monetarios: true,
   // Mientras la configuración viaja, el menú se pinta con ESTO. Con

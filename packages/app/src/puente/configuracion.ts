@@ -81,6 +81,9 @@ export const CONFIG_POR_OMISION = {
   pdf_footer: '',
   footer_text: '',
   descargar_pdf_corte_auto: true,
+  // DP-27 · El corte corto en el rollo de la impresora de tickets al cerrar: apagado hasta que el
+  // dueño lo encienda (Configuración → Caja → «El corte al cerrar»).
+  imprimir_corte_en_ticket: false,
   formato_export_default: 'csv',
   colorear_importes_monetarios: true,
   // La plantilla por omisión de un documento sin fila. `leerConfiguracion`
@@ -241,6 +244,7 @@ const CLAVES_EDITABLES = new Set([
   'pdf_footer',
   'footer_text',
   'descargar_pdf_corte_auto',
+  'imprimir_corte_en_ticket',
   'formato_export_default',
   'colorear_importes_monetarios',
   'modo_presentacion_activo',
