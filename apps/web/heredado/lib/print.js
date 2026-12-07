@@ -112,9 +112,13 @@ async function imprimirConElNavegador({ modo, title, ancho, objetivo }) {
   }, 80);
 }
 
-export function printDocument({ mode = 'letter', title = 'Documento', ancho } = {}) {
+/**
+ * DP-27 · `objetivo`: el nodo a imprimir, si quien llama lo sabe (el corte en el rollo se monta fuera
+ * de la pantalla y buscarlo por selector no es seguro). Sin él, el primero visible, como siempre.
+ */
+export function printDocument({ mode = 'letter', title = 'Documento', ancho, objetivo: elDado } = {}) {
   const modo = mode === 'thermal' ? 'thermal' : 'letter';
-  const objetivo = documentoAImprimir(document, SELECTOR[modo]);
+  const objetivo = elDado ?? documentoAImprimir(document, SELECTOR[modo]);
   const conElNavegador = () => {
     void imprimirConElNavegador({ modo, title, ancho, objetivo });
   };

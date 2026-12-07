@@ -12,6 +12,7 @@
  *
  * En pantalla el lienzo se achica con `zoom` para verse a su tamaño real en papel.
  */
+import type { DocumentoTermico } from '../copias.ts';
 import type { AnchoDelPapel } from '../papel.ts';
 
 import { PAPEL, TINTA } from './colores-del-papel.ts';
@@ -96,9 +97,19 @@ export function estiloDelLienzo(
   };
 }
 
-/** El pie de cada copia (refuerzo §3): la primera es del cliente; las demás, del negocio. */
-export function pieDeLaCopia(numero: number, total: number): string | null {
+/**
+ * El pie de cada copia (refuerzo §3): en el ticket y la precuenta la primera es del cliente y las
+ * demás, del negocio. DP-27 · Un corte (o un Cierre) no es del cliente: «COPIA 1 DE 2», «COPIA 2 DE 2».
+ */
+export function pieDeLaCopia(
+  numero: number,
+  total: number,
+  documento: DocumentoTermico = 'ticket',
+): string | null {
   if (total <= 1) return null;
+  if (documento === 'corte' || documento === 'cierre') {
+    return `COPIA ${String(numero)} DE ${String(total)}`;
+  }
   return numero === 1 ? 'ORIGINAL — CLIENTE' : 'COPIA — NEGOCIO';
 }
 

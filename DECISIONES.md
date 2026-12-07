@@ -4551,3 +4551,66 @@ de hoy no hay corte sin conteo; la hora se configura y la cajera no la cambia), 
 «00:00»; exige además un dueño ACTIVO que sea usuario de plataforma (`exigirPlataforma`), y «Miguel · Morphiq» está inactivo y la
 lista de plataforma está vacía: hacerlo correr pedía cambiar configuración, que es «algo más». Y el guion necesita el 5432, que esta
 sesión no alcanza. Queda para que Miguel decida: correrlo como está (opera desde la hora en que se corre) o pedir una opción `--desde`.
+
+## DP-D234 · DP-27 · El encargo llegó cortado: cuatro commits decididos con D1–D10 · 06-12-2026
+
+**Contexto.** El encargo DP-27 («el corte en la impresora de tickets, corto») se cortó a media descripción del Commit 1
+(«…rompe a propósito una reg»). Lo demás (Partes 0–4, D1–D10) llegó entero.
+
+**Decisión.** Cuatro commits directo a `main`, en el orden de D10: (1) el papel y cómo sale —modelo puro, componente térmico,
+pie de copia del corte, `printDocument({ objetivo })`, pruebas unitarias y de la impresora falsa—; (2) la clave
+`imprimir_corte_en_ticket` con su tarjeta y su conexión al cerrar (diálogo «Caja cerrada» de `/caja` y «Cierre del día»);
+(3) reimprimir desde Registros → Cortes; (4) cierre. La parte cortada del Commit 1 se leyó como la regla de siempre del
+repo: validar las pruebas mutando el código real (`/contratos-por-mutacion`).
+
+**Consecuencias.** El plan y el avance viven en `docs/PROGRESO-DP27.md`.
+
+## DP-D235 · DP-27 · El corte en el rollo: qué sale, qué no y cómo cabe en un renglón · 06-12-2026
+
+**Contexto.** El corte de caja de hoy es un PDF carta. Se pide una versión corta para el rollo (58 u 80 mm), de la MISMA hoja
+del servidor (`caja.hoja_del_corte`), con las reglas de la Parte 4.
+
+**Decisión.**
+- **Puro y aparte:** `apps/web/src/corte/ticket/corte-en-ticket.ts` (`corteEnTicket(hoja, ahora, ancho)`) decide qué sale y en
+  qué orden; `CorteEnTicket.tsx` sólo lo pinta con el estilo térmico de DP-20 (molde `PreCuentaTicket`, `data-documento="corte"`,
+  `data-lienzo-termico`). Las cuentas son las de `hoja.ts` (las del PDF): se exportaron `MOVIMIENTO` y `margenDelCorte` y se
+  agregó `diaYHora`. Nada se calcula con listas del navegador.
+- **La hora del papel, siempre de la Ciudad de México** (`diaYHora`, «sáb 5 dic 10:39»): `hora`/`fechaYHora` toman la zona del
+  aparato y el rollo no puede depender del reloj de la computadora que imprime.
+- **Cada renglón en UNA línea.** El modelo recorta con «…» por letras (no bytes) a lo que cabe en Arial gruesa a la letra chica
+  (`medidasDelRollo`: 368 y 560 puntos útiles menos «$10,000.00»), y conserva la cuenta del final («Propina en efect… (12)»). El
+  componente lo vuelve a cuidar con `text-overflow`. Sólo lo grande (DIFERENCIA, TOTAL) puede bajar el importe a otro renglón,
+  nunca cortarse; en 58 mm lo grande va a la letra fuerte (26) porque a la del total no le cabe el importe.
+- **La DIFERENCIA** lleva su sentido al lado en letra chica: «+$684.00 (sobra)», «-$8,508.75 (falta)», «$0.00 (cuadra)». Sin
+  conteo dice «Sin conteo» (y arriba el recuadro «SIN CONTEO DE EFECTIVO»), nunca «$0.00». La diferencia de apertura, con signo.
+- **La utilidad** sale sólo con `verCostos` y con alguna venta con costo; con todas, «UTILIDAD (estimada)»; con algunas, el
+  «(con costo)» sube al título («UTILIDAD (con costo)»: en 58 mm no cabe en cada renglón) y «Fuera del margen» dice cuántas ventas
+  (el porqué está en el PDF). La comisión de la terminal, «Comisión terminal», sin la tasa. «Gastos operativos $0.00» no sale.
+- **Productos**: el más vendido primero por cantidad (el servidor los ordena por utilidad), unidad sólo si no son piezas
+  (`mismaDimension(unidad, 'pieza')`), sin importes ni opciones. **El inventario gastado nunca sale.** Por surtir: lo crítico
+  primero, cinco nombres y «y N más».
+- **Formas de pago en tres letras** (EF, TAR, TRF…; varias, «MIX») y mesas cortas («M4», «LLV»); en 58 mm la mesa se cae.
+- **Total con propinas = venta neta + propinas** (con devoluciones, lo devuelto ya no está en la caja).
+
+**Alternativas descartadas.** Recortar sólo con CSS (el texto de la prueba y el del papel serían distintos); la tasa en la
+etiqueta de la comisión y «(con costo)» en cada renglón (no caben en 58 mm); poner el «(sobra)» dentro del importe (con 36 puntos
+no cabía en 80 mm).
+
+**Consecuencias.** Pruebas: `corte-en-ticket.test.ts` y `corte-en-ticket-dinero.test.ts` (una por regla, validadas mutando el
+código: 23 cambios que rompen una regla fallan y 3 inocuos pasan) y `pruebas/impresion/corte-en-el-rollo.spec.ts` (ESC/POS
+punto por punto en 58 y 80 mm, ningún renglón partido, fuera del papel ni cortado por la letra; un día de 50 ventas y 30 productos
+a 80 mm mide 3,343 puntos = 41.8 cm de los 55 permitidos; 300 ventas, 10,218 puntos = 127.7 cm, bajo el tope de 30,000). Un corte
+con 500 ventas Y cientos de productos podría pasar el tope de `rasterizar.ts`: la impresión lo dice y no sale papel; con el
+catálogo de Don Poncho no pasa. El papel es un documento, no una pantalla: sus tres estados quedaron declarados en
+`verificar-adopcion.mjs` y sus folios (ya vestidos por el servidor) en `folio.contrato.test.ts`.
+
+## DP-D236 · DP-27 · El pie de cada copia del corte: «COPIA 1 DE 2» · 06-12-2026
+
+**Contexto.** Con 2 copias el pie decía «ORIGINAL — CLIENTE» / «COPIA — NEGOCIO»: el corte no es del cliente.
+
+**Decisión.** `pieDeLaCopia(numero, total, documento)`: el corte y el Cierre del día numeran («COPIA 1 DE 2», «COPIA 2 DE 2»);
+el ticket y la precuenta, igual que antes. El tipo sale de `data-documento` en los dos caminos (la app y el navegador). Las copias
+del corte son `copias_de_impresion.corte`, como ya estaba. `printDocument` acepta `objetivo` (el nodo a imprimir): sin él hace lo
+de siempre; el corte siempre lo pasa, para no depender de qué otro `.ticket-printable` esté montado.
+
+**Consecuencias.** `pie-de-la-copia.test.ts` y la prueba de dos copias de la impresora falsa.

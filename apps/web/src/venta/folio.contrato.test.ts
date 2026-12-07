@@ -168,6 +168,38 @@ const NO_PINTA: readonly { archivo: string; contiene: string; razon: string }[] 
     contiene: 'documento.folio',
     razon: 'ídem: el folio del documento del corte',
   },
+  // DP-27 · El corte en el rollo: el mismo folio vestido de la hoja, en papel corto.
+  {
+    archivo: 'src/corte/ticket/corte-en-ticket.ts',
+    contiene: "folio: recortar(v.folio ?? 's/f'",
+    razon: 'folio de la fila de la hoja: ya vestido por el servidor (sólo se recorta al rollo)',
+  },
+  {
+    archivo: 'src/corte/ticket/corte-en-ticket.ts',
+    contiene: 'folio: folioDe(s)',
+    razon: 'el folio del corte sale de `folioDe`, como el del PDF (folioVisible del servidor)',
+  },
+  {
+    archivo: 'src/corte/ticket/renglones-del-papel.ts',
+    contiene: 'readonly folio: string',
+    razon: 'tipos del papel del rollo: el folio ya vestido que arma corteEnTicket',
+  },
+  {
+    archivo: 'src/corte/ticket/CorteEnTicket.tsx',
+    contiene: 'renglon.folio',
+    razon: 'pinta el folio de la venta que corteEnTicket tomó de la hoja, ya vestido',
+  },
+  {
+    archivo: 'src/corte/ticket/CorteEnTicket.tsx',
+    contiene: 'papel.folio',
+    razon: 'pinta el folio del corte que corteEnTicket sacó de `folioDe`',
+  },
+  {
+    archivo: 'src/corte/ticket/hoja-de-prueba.ts',
+    contiene: 'folio',
+    razon:
+      'la hoja de las pruebas del rollo (folios «A-1136», «106»): datos de prueba, no se pinta',
+  },
   {
     archivo: 'src/corte-heredado/descuentos-del-corte.ts',
     contiene: 'folio',

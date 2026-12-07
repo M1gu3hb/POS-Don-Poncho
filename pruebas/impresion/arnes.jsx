@@ -19,6 +19,8 @@ import { aMonocromo } from '~/impresion/termico/monocromo';
 import { perfilPorOmision } from '~/impresion/termico/perfil';
 import { aBase64, armarTrabajo } from '~/impresion/termico/trabajo';
 
+import { imprimirElCorte, montarElCorte } from './arnes-del-corte';
+
 const VENTA = {
   id: '00000000-0000-4000-8000-000000000001',
   folio: 'EJEMPLO-7',
@@ -277,6 +279,9 @@ async function imprimirPorLaApp(caso) {
 
 window.arnes = {
   imprimir,
+  // DP-27 · El corte en el rollo (`arnes-del-corte.jsx`).
+  imprimirElCorte,
+  montarElCorte,
   imprimirPorLaApp,
   montar,
   montarCorte,

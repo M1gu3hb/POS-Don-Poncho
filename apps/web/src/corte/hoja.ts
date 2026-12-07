@@ -437,6 +437,27 @@ export const hora = (iso: string | null): Valor =>
 export const fechaYHora = (iso: string | null): Valor =>
   iso === null ? { tipo: 'nada' } : texto(FECHA_Y_HORA.format(new Date(iso)));
 
+/**
+ * DP-27 · «sáb 5 dic 10:39»: el día y la hora del papel del corte, SIEMPRE en la hora de la Ciudad de
+ * México (como `rotuloDeReimpresion`). `hora` y `fechaYHora` toman la zona del aparato; el rollo no
+ * puede depender de cómo esté puesto el reloj de la computadora que imprime.
+ */
+const DIA_Y_HORA = new Intl.DateTimeFormat('es-MX', {
+  weekday: 'short',
+  day: 'numeric',
+  month: 'short',
+  hour: '2-digit',
+  minute: '2-digit',
+  hour12: false,
+  timeZone: 'America/Mexico_City',
+});
+export function diaYHora(cuando: string | Date): string {
+  const partes = DIA_Y_HORA.formatToParts(typeof cuando === 'string' ? new Date(cuando) : cuando);
+  const parte = (tipo: Intl.DateTimeFormatPartTypes): string =>
+    partes.find((p) => p.type === tipo)?.value ?? '';
+  return `${parte('weekday')} ${parte('day')} ${parte('month')} ${parte('hour')}:${parte('minute')}`;
+}
+
 /** Cómo se dice cada método de pago en el documento. */
 export const METODO: Readonly<Record<string, string>> = {
   efectivo: 'Efectivo',
@@ -450,8 +471,8 @@ export const METODO: Readonly<Record<string, string>> = {
 };
 export const nombreDelMetodo = (clave: string): string => METODO[clave] ?? clave;
 
-/** Cómo se dice cada movimiento del cajón en la cascada del efectivo esperado. */
-const MOVIMIENTO: Readonly<Record<string, string>> = {
+/** Cómo se dice cada movimiento del cajón en la cascada del efectivo esperado (DP-27: también el rollo). */
+export const MOVIMIENTO: Readonly<Record<string, string>> = {
   apertura: 'Fondo de apertura',
   venta: 'Ventas en efectivo',
   propina: 'Propina en efectivo',
@@ -786,8 +807,9 @@ export function tituloDelResumen(hoja: HojaDelServidor): string {
  * DP-13.2 · El costo, la utilidad y el margen, SÓLO de las cuentas con costo completo. Una cuenta
  * sin receta (o con receta incompleta) se cobró con costo cero en esa parte, y sumarla inflaba el
  * margen: queda fuera y se dice cuántas. Si ninguna tiene costo completo, no hay margen que dar.
+ * DP-27 · Exportada: el corte del rollo da la MISMA utilidad que el PDF.
  */
-function margenDelCorte(
+export function margenDelCorte(
   hoja: HojaDelServidor,
   total: number,
   estimados: readonly { readonly etiqueta: string; readonly centavos: number }[],

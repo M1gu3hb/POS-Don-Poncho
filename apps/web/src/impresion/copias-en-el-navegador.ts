@@ -33,7 +33,7 @@ export async function ponerCopiasParaElNavegador(
     anterior = copia;
   }
   [lienzo, ...clones].forEach((hoja, indice) => {
-    const pie = pieDeLaCopia(indice + 1, total);
+    const pie = pieDeLaCopia(indice + 1, total, tipo);
     if (pie !== null) ponerPie(hoja, pie, papel);
   });
   return () => {

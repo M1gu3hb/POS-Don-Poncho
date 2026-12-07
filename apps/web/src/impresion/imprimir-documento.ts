@@ -120,7 +120,7 @@ async function tarea(
     nodo: lienzo,
     preparar(copia: HTMLElement) {
       if (marca !== null) marcarReimpresion(copia, marca, perfil.papelMm);
-      const pie = pieDeLaCopia(i + 1, total);
+      const pie = pieDeLaCopia(i + 1, total, tipo);
       if (pie !== null) ponerPie(copia, pie, perfil.papelMm);
     },
   }));

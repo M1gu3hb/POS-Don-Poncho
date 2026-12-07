@@ -1186,6 +1186,24 @@ export const SIN_ESTADO = [
       'Es el DOCUMENTO impreso: no tiene operación que falle. Si la lectura falla, CorteEnPdf pinta su Aviso y NO se genera archivo: un PDF con ceros guardado como corte es peor que ninguno.',
   },
   {
+    pantalla: 'corte/ticket/CorteEnTicket',
+    estado: 'vacio',
+    razon:
+      'DP-27 · Es el PAPEL del corte en el rollo, no una pantalla: recibe el papel ya armado por `corteEnTicket` y siempre lleva encabezado, efectivo y totales. Lo que no hubo (ventas, productos, propinas) no se pinta.',
+  },
+  {
+    pantalla: 'corte/ticket/CorteEnTicket',
+    estado: 'cargando',
+    razon:
+      'DP-27 · Es el PAPEL del corte en el rollo: no lee nada. Quien lee la hoja del corte (al cerrar la caja o en Registros) pinta su espera antes de montarlo.',
+  },
+  {
+    pantalla: 'corte/ticket/CorteEnTicket',
+    estado: 'error',
+    razon:
+      'DP-27 · Es el PAPEL del corte en el rollo: no tiene operación que falle. Si la hoja no se puede leer, quien la lee pinta su Aviso y NO sale papel: un corte con ceros en el rollo es peor que ninguno.',
+  },
+  {
     pantalla: 'configuracion/SelectorDeApariencia',
     estado: 'cargando',
     razon:
