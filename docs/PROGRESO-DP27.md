@@ -4,8 +4,8 @@
 
 ## Estado
 
-- **Paso actual:** Commit 3 (Registros → Cortes) hecho; sigue el Commit 4 (cierre: ficha 44 para el maestro, DP-D239) y subir a `main`.
-- **Commits locales sin subir:** ninguno a `main`. Los Commits 1 (`c6a1620`), 2 (`e3a4175`) y 3 están sólo en la rama de trabajo `origin/ccr-953278ef-tul6jo`.
+- **Paso actual:** Commit 4 (cierre) listo; sigue subir los cuatro a `main`, correr el CI a mano (`verificar.yml`) y mirar el despliegue de Vercel.
+- **Commits locales sin subir:** ninguno a `main`. Los Commits 1 (`c6a1620`), 2 (`e3a4175`) y 3 (`bb36f49`) están en la rama de trabajo `origin/ccr-953278ef-tul6jo`; el 4, local hasta subirlo junto con los demás.
 - **Agentes corriendo:** ninguno.
 - **Ojo en este contenedor:** `pnpm typecheck` truena en turbo («Exec format error»); se corre `pnpm -r run typecheck` y los tres `tsc -p` de la raíz. `verify:aspecto` necesita `git fetch --unshallow origin main` (base `cf12dcd`). La impresora falsa: `MORPHIQPOS_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome pnpm test:impresion`.
 - **Base:** `main` = `origin/main` = `b9a524f` (DP-26), limpio. Rama de trabajo local `ccr-953278ef-tul6jo` (idéntica a `main`).
@@ -64,3 +64,14 @@ decidieron con D1–D10 y la Parte 4 (DP-D234):
 - Puertas del Commit 3 en verde: format, lint, typecheck por paquete y los tres de la raíz, verify:heredado/aspecto/adopcion/
   estilos/estructura/residuos/pruebas/primitivas/enlaces/lecturas/escrituras/tipos-de-pantalla/rastro/pendientes, `test:unit`
   (726 archivos, 7,718 pruebas) y `test:impresion` (62). Lint pidió no dejar una función vacía en «servidor lento».
+- Commit 3 hecho: `bb36f49`, subido a la rama de trabajo.
+- Commit 4 (cierre): `docs/para-el-maestro/44-corte-en-el-rollo.md` con su renglón en el índice, y DP-D239 (en producción
+  nada cambia hasta encenderlo; cómo se enciende; los huecos: la impresora física, la app real con sesión, el CSS en el arnés y
+  el mapa de QA sin regenerar). Antes de subir a `main`, `pnpm build` de la web en local.
+
+## Para encenderlo (Miguel)
+
+1. Configuración → Caja → «El corte al cerrar» → «Imprimir el corte en la impresora de tickets».
+2. En el aparato de la caja (con la app), Configuración → Laboratorio del proveedor → «6 · Qué imprime este aparato» → «Corte»,
+   para que salga solo al cerrar. Si no, sale con el botón «Imprimir corte en ticket» del diálogo «Caja cerrada».
+3. El primer cierre, mirar el papel. Para reimprimir: Registros → Cortes → «Imprimir en ticket».

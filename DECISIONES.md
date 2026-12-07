@@ -4688,3 +4688,28 @@ previa: la excepción de `folio.contrato` y las de `verificar-adopcion` se mudan
 **Hueco declarado.** Ni la fila de Registros ni el diálogo se ven aquí con el CSS de la app (el arnés no lo carga y la app real
 pide sesión). El papel de la vista previa es el mismo `CorteEnTicket`, que sí se miró en imagen a 58 y 80 mm (la pantalla al lado
 del papel que sale de los bytes ESC/POS, «para verlo» de `corte-en-el-rollo.spec.ts`): iguales, legibles, y a 58 mm cae la mesa.
+
+## DP-D239 · DP-27 · Cierre: lo que quedó, cómo se enciende y lo que ninguna prueba de aquí ve · 07-12-2026
+
+**Contexto.** Los commits 1 a 3 de DP-27 (DP-D234 a DP-D238) dejaron el corte corto en el rollo: el papel, la clave con su
+conexión al cerrar y la reimpresión desde Registros. Falta decir qué queda en producción y qué no se pudo probar aquí.
+
+**Decisión.**
+- **En producción nada cambia hasta encenderlo.** `imprimir_corte_en_ticket` nace falsa: ni papel, ni botón, ni lectura de la
+  hoja (lo prueba «apagado» en `corte-al-cerrar.spec.ts` y en `corte-en-registros.spec.ts`). Sin migración y sin tocar la base.
+- **Para encenderlo:** Configuración → Caja → «El corte al cerrar» → «Imprimir el corte en la impresora de tickets». Para que
+  salga solo, el aparato de la caja debe tener marcado «Corte» en Configuración → Laboratorio del proveedor → «6 · Qué imprime
+  este aparato» (`perfil.imprime.corte`, con el permiso del proveedor; «Cierre del día» es otra casilla y no cuenta: el papel
+  corto es un corte, D7); si no, sale con el botón. Las copias, `copias_de_impresion.corte` (hoy 1 en Don Poncho).
+- **La ficha para el maestro** es `docs/para-el-maestro/44-corte-en-el-rollo.md`, con su renglón en el índice.
+
+**Huecos declarados (ninguna puerta de aquí los recorre).**
+- **La impresora de verdad.** Las pruebas imprimen con la app falsa y leen los bytes ESC/POS con el emulador; la impresora
+  térmica física de Don Poncho no está en este contenedor. La primera vez, mirar el papel.
+- **La app real con sesión.** El arnés monta las piezas con un `QueryClient` propio y respuestas fijas; las pantallas de Caja,
+  el cierre diario y Registros sólo se comprueban por contrato de texto (dónde y cómo se montan). No hay e2e contra una base
+  desechable para DP-27: este contenedor no la tiene.
+- **El aspecto con el CSS de la app** (el botón, el esqueleto y la vista previa con Tailwind): el arnés no lo carga.
+- **El mapa de QA** (`MATRIZ.md`, `matriz.json`) no se regeneró (DP-D237): `efectos.json` sí lleva la clave y sus pruebas.
+
+**Consecuencias.** `docs/PROGRESO-DP27.md` queda como bitácora cerrada.
