@@ -24,6 +24,8 @@ const ENCENDIDO = { imprimir_corte_en_ticket: true, ancho_papel_ticket: 80 };
 interface Servidor {
   configuracion: Record<string, unknown>;
   hojaFalla: boolean;
+  /** Si está, la hoja no se contesta hasta que se cumpla (el servidor lento). */
+  retenerLaHoja?: Promise<void>;
   lecturasDeLaHoja: number;
   /** La hoja que contesta: la del domingo, que da el arnés al cargarse. */
   hoja: unknown;
@@ -67,8 +69,9 @@ async function abrir(
       body: JSON.stringify({ ok: true, datos: { filas: [servidor.configuracion] } }),
     }),
   );
-  await page.route('**/api/caja/hoja-del-corte', (ruta) => {
+  await page.route('**/api/caja/hoja-del-corte', async (ruta) => {
     servidor.lecturasDeLaHoja += 1;
+    await servidor.retenerLaHoja;
     return servidor.hojaFalla
       ? ruta.fulfill({
           status: 500,
@@ -237,4 +240,22 @@ test('la hoja no se puede leer: NO sale papel, se dice y se reintenta; al reinte
   await expect.poll(async () => (await trabajos(page)).length, { timeout: 30_000 }).toBe(1);
   await page.waitForTimeout(UN_RATO);
   expect(await trabajos(page)).toHaveLength(1);
+});
+
+test('mientras se lee la hoja (servidor lento): se dice que se está leyendo, sin botón ni papel', async ({
+  page,
+}) => {
+  const servidor = nuevo(ENCENDIDO);
+  let soltar: (() => void) | undefined;
+  servidor.retenerLaHoja = new Promise((listo) => {
+    soltar = listo;
+  });
+  await abrir(page, servidor, { perfil: conElCorte(false) });
+  await montar(page);
+  // El arnés no carga el CSS de la app: el esqueleto mide 0 px. Basta con que esté.
+  await expect(page.getByRole('status', { name: 'Leyendo el corte para el rollo' })).toBeAttached();
+  await expect(page.getByRole('button', BOTON)).toHaveCount(0);
+  soltar?.();
+  await expect(page.getByRole('button', BOTON)).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Leyendo el corte para el rollo' })).toHaveCount(0);
 });

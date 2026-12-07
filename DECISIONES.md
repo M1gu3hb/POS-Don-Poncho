@@ -4657,3 +4657,34 @@ de las tarjetas genéricas pasan.
 **El mapa de QA.** `qa/qa-final/datos/efectos.json` lleva el renglón de la clave nueva (sus pruebas). `MATRIZ.md` y
 `matriz.json` NO se regeneraron: en `main` ya estaban atrasados y regenerarlos metía ~700 renglones ajenos a DP-27; los huecos
 que quedan (`hora_cambio_de_dia`, `mh_avisos_quitados_`, `tarjeta:portal-orden-del-menu`) son de antes.
+
+## DP-D238 · DP-27 · Reimprimir el corte en el rollo desde Registros → Cortes · 06-12-2026
+
+**Contexto.** D6: en Registros → Cortes, «Imprimir en ticket» junto al PDF, sólo con el interruptor encendido y sólo en cortes
+cerrados; vista previa y luego «Imprimir». La lista monta una fila por corte (hasta su tope): si cada fila leyera su hoja al
+pintarse, abrir Registros serían decenas de lecturas de `caja.hoja_del_corte`.
+
+**Decisión.**
+- `CorteEnElRollo` tiene dos modos. **`al-montar`** (al cerrar, como en DP-D237): lee la hoja en cuanto se monta y el fallo o la
+  espera se dicen junto al botón. **`al-pulsar`** (Registros): el botón está desde el principio y NADA se lee al pintar la lista;
+  al pulsarlo se lee la hoja de ESA sesión y la vista previa dice si se está leyendo («Leyendo el corte para el rollo») o si
+  falló («No salió papel. El corte completo sigue en «Ver PDF».», con «Reintentar»). Reimprimir nunca sale solo.
+- La vista previa es una pieza aparte (`VistaPreviaDelRollo`), la misma en los dos modos: el papel tal como sale, su título con
+  el folio y «Imprimir» (sólo si hay papel).
+- En `CorteRow` el botón va después de «Ver PDF» y sólo en un **cierre del día** con `estado === 'cerrado'` (la lista ya filtra
+  así; la guarda lo dice en el mismo renglón). Los cortes de turno no lo llevan: el corte corto es del cierre.
+
+**Alternativas descartadas.** Leer las hojas de la lista al pintarla (una lectura por fila, para nada); una pieza distinta para
+Registros (dos papeles que podrían dejar de ser el mismo).
+
+**Consecuencias.** `pruebas/impresion/corte-en-registros.spec.ts` (con la app falsa: tres cierres, ninguna hoja leída al pintar;
+al pulsar el segundo se lee sólo la suya y «Imprimir» manda un trabajo; apagado no hay botón; la hoja que falla lo dice sin
+papel ni «Imprimir» y «Reintentar» la trae, sin imprimir solo) y `corte-en-registros.contrato.test.ts` (dónde y cómo lo monta
+`CorteRow`, atado a cada atributo y no a su orden). Al validarlo por mutación, quitar la espera de `al-montar` (el botón antes de
+tener la hoja) no lo veía ninguna prueba: `corte-al-cerrar.spec.ts` suma «servidor lento» (la hoja retenida: se dice que se está
+leyendo, sin botón; al soltarla, el botón). El esqueleto se afirma presente y no visible: el arnés no carga el CSS de la app y ahí
+mide 0 px. El aviso de fallo vive ahora en `FalloDelRollo` (de `VistaPreviaDelRollo.tsx`) y el folio del título en la vista
+previa: la excepción de `folio.contrato` y las de `verificar-adopcion` se mudan con ellos.
+**Hueco declarado.** Ni la fila de Registros ni el diálogo se ven aquí con el CSS de la app (el arnés no lo carga y la app real
+pide sesión). El papel de la vista previa es el mismo `CorteEnTicket`, que sí se miró en imagen a 58 y 80 mm (la pantalla al lado
+del papel que sale de los bytes ESC/POS, «para verlo» de `corte-en-el-rollo.spec.ts`): iguales, legibles, y a 58 mm cae la mesa.

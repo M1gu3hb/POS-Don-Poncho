@@ -4,8 +4,8 @@
 
 ## Estado
 
-- **Paso actual:** Commit 2 (la clave y el corte al cerrar): código y pruebas escritos; corriendo mutaciones y puertas.
-- **Commits locales sin subir:** ninguno a `main`. El Commit 1 (`c6a1620`) está sólo en la rama de trabajo `origin/ccr-953278ef-tul6jo`.
+- **Paso actual:** Commit 3 (Registros → Cortes) hecho; sigue el Commit 4 (cierre: ficha 44 para el maestro, DP-D239) y subir a `main`.
+- **Commits locales sin subir:** ninguno a `main`. Los Commits 1 (`c6a1620`), 2 (`e3a4175`) y 3 están sólo en la rama de trabajo `origin/ccr-953278ef-tul6jo`.
 - **Agentes corriendo:** ninguno.
 - **Ojo en este contenedor:** `pnpm typecheck` truena en turbo («Exec format error»); se corre `pnpm -r run typecheck` y los tres `tsc -p` de la raíz. `verify:aspecto` necesita `git fetch --unshallow origin main` (base `cf12dcd`). La impresora falsa: `MORPHIQPOS_CHROMIUM=/opt/pw-browsers/chromium-1243/chrome-linux64/chrome pnpm test:impresion`.
 - **Base:** `main` = `origin/main` = `b9a524f` (DP-26), limpio. Rama de trabajo local `ccr-953278ef-tul6jo` (idéntica a `main`).
@@ -50,3 +50,17 @@ decidieron con D1–D10 y la Parte 4 (DP-D234):
   `el-servidor-guarda-cada-tarjeta.contrato.test.ts` (ahora falla; reordenar la lista pasa). 4 inocuas pasan. `verify:adopcion`
   declara los estados de las dos piezas nuevas. La spec del cierre le pide la hoja al arnés (`pruebas/tsconfig.json` no resuelve
   `~/`). El mapa de QA no se regeneró (ya estaba atrasado en `main`); sí `efectos.json`.
+- Commit 2 hecho: `e3a4175` (puertas en verde: format, lint, typecheck por paquete y los tres de la raíz, verify:heredado/
+  aspecto/adopcion/estilos/estructura/residuos/pruebas, `test:unit` 725 archivos y 7,715 pruebas, `test:impresion` 58). Al correr
+  la suite completa saltaron dos contratos generales: los folios de los títulos (declarados) y la llave de la hoja, que ahora es
+  una función con raíz propia `corte-en-el-rollo` (nadie la invalida al cerrar).
+- Commit 3: `CorteEnElRollo` con modos `al-montar` / `al-pulsar`; `VistaPreviaDelRollo.tsx` (la vista previa, con espera y fallo);
+  `CorteRow` de Registros monta «Imprimir en ticket» en cierres cerrados. Pruebas: `corte-en-registros.spec.ts` (3, app falsa) y
+  `corte-en-registros.contrato.test.ts` (3). DP-D238.
+- Mutaciones (Commit 3): 10 de 11 destructivas fallaban; la que PASABA era «al cerrar, el botón sin esperar la hoja»: se cerró
+  con «servidor lento» en `corte-al-cerrar.spec.ts` (la hoja retenida; el esqueleto se afirma presente, no visible: sin el CSS
+  de la app mide 0 px). 3 inocuas pasan. El aviso de fallo y el folio del título se mudaron a `VistaPreviaDelRollo.tsx`: sus
+  excepciones en `folio.contrato` y `verificar-adopcion` se mudaron con ellos. Papel mirado otra vez a 58 y 80 mm.
+- Puertas del Commit 3 en verde: format, lint, typecheck por paquete y los tres de la raíz, verify:heredado/aspecto/adopcion/
+  estilos/estructura/residuos/pruebas/primitivas/enlaces/lecturas/escrituras/tipos-de-pantalla/rastro/pendientes, `test:unit`
+  (726 archivos, 7,718 pruebas) y `test:impresion` (62). Lint pidió no dejar una función vacía en «servidor lento».

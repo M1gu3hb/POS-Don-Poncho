@@ -44,6 +44,26 @@ export function montarElCierre({ sesionCajaId, conElDialogo = true }) {
 }
 
 /**
+ * DP-27 · Registros → Cortes: un «Imprimir en ticket» por cierre, como en `CorteRow` (la hoja se lee
+ * al pulsar). Usa el mismo caché que el cierre.
+ */
+export function montarLosCortes(sesiones) {
+  montarElCierre({ sesionCajaId: '', conElDialogo: false });
+  montado.raiz.render(
+    <QueryClientProvider client={montado.consultas}>
+      <ul aria-label="Cortes">
+        {sesiones.map((id) => (
+          <li key={id}>
+            <span>Corte {id}</span>
+            <CorteEnElRollo sesionCajaId={id} texto="Imprimir en ticket" leerLaHoja="al-pulsar" />
+          </li>
+        ))}
+      </ul>
+    </QueryClientProvider>,
+  );
+}
+
+/**
  * La hoja del domingo (la de las pruebas unitarias), para que el «servidor» de la prueba la conteste:
  * la prueba no la importa porque su `tsconfig` no resuelve los alias de la app.
  */

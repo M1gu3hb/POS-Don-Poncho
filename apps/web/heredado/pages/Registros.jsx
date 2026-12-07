@@ -28,6 +28,7 @@ import {
 import { toast } from 'sonner';
 import { AYUDA_DE_LA_CARPETA, useCarpetaDeCortes } from '~/corte/carpeta/use-carpeta-de-cortes';
 import CorteViewerDialog from '@/components/cortes/CorteViewerDialog';
+import { CorteEnElRollo } from '~/corte/ticket/CorteEnElRollo';
 import TicketViewerDialog from '@/components/tickets/TicketViewerDialog';
 import ResumenPeriodo from '@/components/registros/ResumenPeriodo';
 import PeriodoPDF from '@/components/registros/PeriodoPDF';
@@ -871,6 +872,12 @@ function CorteRow({ corte, onView, onDelete, onSave }) {
         <Button size="sm" variant="ghost" onClick={() => onView(corte)}>
           Ver detalle
         </Button>
+      )}
+      {/* DP-27 · El corte corto en el rollo, otra vez (D6): sólo de un cierre del día ya cerrado y
+          con «Imprimir el corte en la impresora de tickets» encendido. La hoja se lee al pulsar, no
+          al pintar la lista. */}
+      {esCierreDiario && corte?.estado === 'cerrado' && (
+        <CorteEnElRollo sesionCajaId={corte.id} texto="Imprimir en ticket" leerLaHoja="al-pulsar" />
       )}
       {onSave && (
         <Button size="sm" variant="outline" className="min-h-11" onClick={() => onSave(corte)}>

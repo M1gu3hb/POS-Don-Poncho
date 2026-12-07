@@ -1210,6 +1210,18 @@ export const SIN_ESTADO = [
       'DP-27 · Es un BOTÓN («Imprimir corte en ticket») de un corte que ya existe: siempre hay papel que enseñar. Con el interruptor apagado no se pinta nada (D3), que no es un vacío sino «esto no está encendido».',
   },
   {
+    pantalla: 'corte/ticket/CorteEnElRollo',
+    estado: 'error',
+    razon:
+      'DP-27 · El Aviso con «Reintentar» (la hoja no se pudo leer: no sale papel) lo pinta `FalloDelRollo`, de `VistaPreviaDelRollo.tsx`, el mismo al cerrar y en la vista previa de Registros. Lo prueban `pruebas/impresion/corte-al-cerrar.spec.ts` y `corte-en-registros.spec.ts`.',
+  },
+  {
+    pantalla: 'corte/ticket/VistaPreviaDelRollo',
+    estado: 'vacio',
+    razon:
+      'DP-27 · Enseña el papel de un corte que ya existe (se abre desde su botón): siempre hay algo que enseñar. Mientras se lee, un esqueleto; si falla, el Aviso de `FalloDelRollo`.',
+  },
+  {
     pantalla: 'corte/ticket/CorteEnElRolloAlCerrar',
     estado: 'vacio',
     razon:

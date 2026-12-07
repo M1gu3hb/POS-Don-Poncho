@@ -19,7 +19,12 @@ import { aMonocromo } from '~/impresion/termico/monocromo';
 import { perfilPorOmision } from '~/impresion/termico/perfil';
 import { aBase64, armarTrabajo } from '~/impresion/termico/trabajo';
 
-import { desmontarElCierre, hojaDelDomingo, montarElCierre } from './arnes-del-cierre';
+import {
+  desmontarElCierre,
+  hojaDelDomingo,
+  montarElCierre,
+  montarLosCortes,
+} from './arnes-del-cierre';
 import { imprimirElCorte, montarElCorte } from './arnes-del-corte';
 
 const VENTA = {
@@ -287,6 +292,8 @@ window.arnes = {
   montarElCierre,
   desmontarElCierre,
   hojaDelDomingo,
+  // DP-27 · Registros → Cortes: un «Imprimir en ticket» por cierre.
+  montarLosCortes,
   imprimirPorLaApp,
   montar,
   montarCorte,

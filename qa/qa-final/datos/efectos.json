@@ -164,10 +164,12 @@
     "pruebas": [
       "apps/web/src/corte/ticket/salida-del-rollo.test.ts",
       "apps/web/src/corte/ticket/corte-al-cerrar.contrato.test.ts",
-      "pruebas/impresion/corte-al-cerrar.spec.ts"
+      "pruebas/impresion/corte-al-cerrar.spec.ts",
+      "apps/web/src/corte/ticket/corte-en-registros.contrato.test.ts",
+      "pruebas/impresion/corte-en-registros.spec.ts"
     ],
     "estado": "comprobado",
-    "nota": "DP-27 · Con la app falsa y un navegador: sale una vez; apagado no lee ni la hoja; sin la app o con un aparato que no imprime el corte, sólo el botón; la hoja que falla no da papel."
+    "nota": "DP-27 · Con la app falsa y un navegador: sale una vez; apagado no lee ni la hoja; sin la app o con un aparato que no imprime el corte, sólo el botón; la hoja que falla no da papel. En Registros → Cortes, «Imprimir en ticket» en cada cierre (encendido), que lee la hoja sólo al pulsar."
   },
   "descuentos_permitidos": {
     "efecto": "Apagado: nadie puede aplicar descuentos (la pantalla no los ofrece y el servidor los rechaza).",
