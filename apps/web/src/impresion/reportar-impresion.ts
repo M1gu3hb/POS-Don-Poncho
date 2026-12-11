@@ -1,5 +1,5 @@
 /**
- * DP-29 · CÓMO ACABÓ CADA IMPRESIÓN, AL SERVIDOR (`impresion.registrar_resultado`).
+ * DP-30 · CÓMO ACABÓ CADA IMPRESIÓN, AL SERVIDOR (`impresion.registrar_resultado`).
  *
  * Al terminar un trabajo la pantalla dice si el papel salió, si falló o si se fue por el diálogo del
  * navegador (que no avisa si la persona imprimió o canceló). Quién y en qué aparato lo pone el

@@ -156,7 +156,7 @@ const YA_QUEDO: Readonly<Record<DocumentoTermico, string>> = {
 };
 
 /**
- * DP-29 · Cuando el trabajo acaba —bien, mal o con una excepción— se reporta cómo acabó. Se cuelga
+ * DP-30 · Cuando el trabajo acaba —bien, mal o con una excepción— se reporta cómo acabó. Se cuelga
  * de la tarea y no de la mesa: si la app contesta después del plazo de la barra, lo que reporta es lo
  * que de verdad pasó con el papel.
  */

@@ -12,7 +12,7 @@ const base = {
   titulo: 'Ticket-12',
 } as const;
 
-describe('DP-29 · impresion.registrar_resultado · la entrada', () => {
+describe('DP-30 · impresion.registrar_resultado · la entrada', () => {
   it('acepta una salida por la app', () => {
     expect(entradaResultadoDeImpresion.safeParse(base).success).toBe(true);
   });

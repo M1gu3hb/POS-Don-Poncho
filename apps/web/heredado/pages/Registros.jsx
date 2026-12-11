@@ -370,7 +370,7 @@ export default function Registros() {
       {/* DP-22 · Lo más vendido del periodo (por platillo y por mesero), sumado en el servidor. */}
       <LoMasVendido peticion={peticion} />
 
-      {/* DP-29 · Qué papeles salieron de verdad, por aparato y por persona. */}
+      {/* DP-30 · Qué papeles salieron de verdad, por aparato y por persona. */}
       <Impresiones peticion={peticion} />
 
       {/* Buscador universal */}

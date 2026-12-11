@@ -11,7 +11,7 @@ import { definirComando } from '../definicion.ts';
 import { entradaResumenDelPeriodo } from './resumen-del-periodo.ts';
 
 /**
- * DP-29 · ¿DE VERDAD SALEN LOS PAPELES? CADA IMPRESIÓN DEJA SU RESULTADO.
+ * DP-30 · ¿DE VERDAD SALEN LOS PAPELES? CADA IMPRESIÓN DEJA SU RESULTADO.
  *
  * Hasta aquí el servidor sólo sabía que alguien PIDIÓ un ticket o una precuenta (se registra antes de
  * mandar el papel, para poner «REIMPRESIÓN»). No sabía si la impresora lo sacó. Ahora, al terminar

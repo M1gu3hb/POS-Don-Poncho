@@ -1,5 +1,5 @@
 /**
- * DP-29 · «IMPRESIONES» EN EL NAVEGADOR. Puro.
+ * DP-30 · «IMPRESIONES» EN EL NAVEGADOR. Puro.
  *
  * Lo que llega de `registros.impresiones` (renglones por aparato, documento y persona) se agrupa y se
  * dice en palabras. Aquí no se cuenta nada nuevo: sólo se suman los renglones que mandó el servidor.

@@ -108,7 +108,7 @@ async function imprimirConElNavegador({ modo, title, ancho, objetivo }) {
   setTimeout(() => {
     window.print();
     if (salida.ordenId !== null) salioElPapel(salida.ordenId);
-    // DP-29 · El diálogo del navegador no dice si se imprimió o se canceló: queda «sin confirmar».
+    // DP-30 · El diálogo del navegador no dice si se imprimió o se canceló: queda «sin confirmar».
     if (modo === 'thermal' && objetivo) {
       const { tipo } = datosDelDocumento(objetivo);
       reportarImpresion(

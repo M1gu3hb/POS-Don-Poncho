@@ -18,7 +18,7 @@ import {
 } from './impresiones-del-servidor.ts';
 
 /**
- * DP-29 · «IMPRESIONES» en Registros: del periodo de arriba, qué papeles salieron de verdad, en qué
+ * DP-30 · «IMPRESIONES» en Registros: del periodo de arriba, qué papeles salieron de verdad, en qué
  * aparato y quién los mandó. «Salió» = la impresora recibió el documento completo y no reportó error;
  * «sin confirmar» = se imprimió con el diálogo del navegador, que no avisa si se canceló.
  */

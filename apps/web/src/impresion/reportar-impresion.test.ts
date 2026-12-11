@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { resultadoDelFin, tituloDelReporte } from './reportar-impresion.ts';
 
-describe('DP-29 · cómo acabó la impresión', () => {
+describe('DP-30 · cómo acabó la impresión', () => {
   it('lo que la app entregó sin error cuenta como «salió», sea «impreso» o «enviado»', () => {
     expect(resultadoDelFin({ ok: true, estado: 'enviado' })).toEqual({
       resultado: 'salio',

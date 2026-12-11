@@ -20,7 +20,7 @@ const r = (parcial: Partial<RenglonDeImpresiones>): RenglonDeImpresiones => ({
   ...parcial,
 });
 
-describe('DP-29 · Impresiones en Registros', () => {
+describe('DP-30 · Impresiones en Registros', () => {
   const renglones = [
     r({ aparato: 'Caja', persona: 'Dueño', documento: 'ticket', salieron: 5, fallaron: 1 }),
     r({ aparato: 'Caja', persona: 'Luz', documento: 'ticket', salieron: 2 }),
