@@ -60,7 +60,8 @@ export function ModoEsperaDelAparato() {
           <p className="max-w-prose text-sm text-texto-sutil">
             Sin tocar la pantalla un rato, se pone casi negra con la hora y Morfi dormido. Al
             tocarla vuelve tal cual estaba. Una comanda nueva o una cuenta pedida la despiertan
-            sola. El mesero nunca se duerme.
+            sola. El mesero nunca se duerme. Viene apagado: enciéndelo sólo si este aparato lo
+            aguanta sin alentarse.
           </p>
         </div>
         <Switch

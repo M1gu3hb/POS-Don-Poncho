@@ -168,11 +168,24 @@ test.describe('el modo espera', () => {
     await expect(buscar).toHaveValue('tomate');
   });
 
-  test('Este aparato: apagado, no se duerme; los minutos son del aparato', async ({
+  test('Este aparato: viene apagado; encendido, con los minutos del aparato; apagado, no se duerme', async ({
     browser,
   }, info) => {
     const duena = await new Equipo(browser, SLUG).pagina(info, 'dueno');
+    // DP-28: un aparato sin nada guardado (o con lo de antes de DP-28) lo tiene apagado.
     await duena.goto('/configuracion?tab=aparato');
+    await duena.evaluate(() => {
+      window.localStorage.setItem(
+        'morphiqpos.modo-espera',
+        JSON.stringify({ activa: true, minutos: null }),
+      );
+    });
+    await duena.reload();
+    const interruptor = duena.getByRole('switch', { name: /Modo espera en este aparato/ });
+    await expect(interruptor).toHaveAttribute('aria-checked', 'false');
+    await expect(duena.getByRole('combobox', { name: /Minutos sin tocar/ })).toBeDisabled();
+    await interruptor.click();
+    await expect(interruptor).toHaveAttribute('aria-checked', 'true');
     await duena.getByRole('combobox', { name: /Minutos sin tocar/ }).selectOption('1');
     await abrirConReloj(duena, '/inventario');
     await duena.clock.fastForward('01:10');
