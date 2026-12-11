@@ -1284,7 +1284,7 @@ export default function Caja() {
       {/* DP-31 · Desde la tarde, con la caja de HOY abierta: «haz el corte de hoy antes de irte». */}
       <AvisoDelCorteDelDia
         abiertaEn={
-          cajaAbierta?.fecha_apertura || cajaAbierta?.fecha_inicio || cajaAbierta?.created_date
+          cajaAbierta?.fecha_apertura || cajaAbierta?.created_date
         }
         pendienteDeOtroDia={Boolean(pendienteDeCorte)}
         valores={config}
