@@ -3,6 +3,7 @@ import 'server-only';
 import { ErrorDominio, PAQUETES_OPERATIVOS } from '@morphiqpos/contracts';
 import { repoCaja, type Transaccion } from '@morphiqpos/data';
 import { frasePagado } from '@morphiqpos/domain/gastos';
+import { sql } from 'kysely';
 import { z } from 'zod';
 
 import { leerNombresDeCajas, nombreDeLaCaja } from '../caja/lugares.ts';
@@ -38,6 +39,12 @@ export interface CajonParaPagar {
     readonly esDeEsteAparato: boolean;
     /** El efectivo esperado ahora, en centavos: lo que hay en el cajón según el servidor. */
     readonly esperadoCentavos: string;
+    /**
+     * El día del negocio en que se abrió esa caja, `YYYY-MM-DD`: un gasto en efectivo lleva esa
+     * fecha (`fechaDelGastoEnEfectivo`). Si no es hoy, la caja se quedó abierta de otro día y la
+     * pantalla lo dice ANTES de guardar, en vez de mandar la fecha de hoy y recibir un rechazo.
+     */
+    readonly fecha: string;
   } | null;
 }
 
@@ -65,8 +72,16 @@ export const cajonParaPagar = definirComando<
     const abiertas = await ctx.paso('cargar_cajas', () =>
       ctx.tx
         .selectFrom('sesiones_caja as s')
+        .innerJoin('organizaciones as o', 'o.id', 's.organizacion_id')
         .leftJoin('terminales as t', 't.id', 's.terminal_id')
         .select(['s.id', 's.terminal_id', 's.lugar', 't.nombre as terminal'])
+        // El mismo cálculo que `sesionAbierta` (sesion-de-caja.ts): el día de la caja en la zona
+        // del negocio, que es la fecha que el servidor le pondrá al gasto en efectivo.
+        .select(
+          sql<string>`to_char((s.abierta_en at time zone o.zona_horaria)::date, 'YYYY-MM-DD')`.as(
+            'fecha',
+          ),
+        )
         .where('s.organizacion_id', '=', organizacionId)
         .where('s.sucursal_id', '=', sucursalId)
         .where('s.estado', '=', 'abierta')
@@ -87,6 +102,7 @@ export const cajonParaPagar = definirComando<
         nombre: nombreDeLaCaja(elegida.fila.lugar, nombres, elegida.fila.terminal),
         esDeEsteAparato: elegida.esDeEsteAparato,
         esperadoCentavos: arqueo.efectivoEsperadoCentavos.toString(),
+        fecha: elegida.fila.fecha,
       },
     };
   },

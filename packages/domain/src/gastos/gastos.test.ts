@@ -4,7 +4,9 @@ import {
   CATEGORIAS_DE_GASTO,
   CLAVES_DE_CATEGORIA_DE_GASTO,
   SI_NO_SALIO_DE_LA_CAJA,
+  avisoDeCajaDeOtroDia,
   avisoDeEfectivoNegativo,
+  diaLegible,
   esCategoriaDeGasto,
   fraseDeDondeSale,
   frasePagado,
@@ -68,5 +70,22 @@ describe('avisoDeEfectivoNegativo', () => {
   it('si la caja ya está en cero o en negativo, dice que sólo tiene $0.00', () => {
     expect(avisoDeEfectivoNegativo(0n, 100n)).toContain('sólo tiene $0.00');
     expect(avisoDeEfectivoNegativo(-5_000n, 100n)).toContain('sólo tiene $0.00');
+  });
+});
+
+describe('la caja que se quedó abierta de otro día (DP-29)', () => {
+  it('dice el día en español, sin depender de la zona del aparato', () => {
+    expect(diaLegible('2026-12-06')).toBe('domingo 6 de diciembre');
+    expect(diaLegible('2026-11-19')).toBe('jueves 19 de noviembre');
+    expect(diaLegible('basura')).toBe('basura');
+  });
+
+  it('calla si la caja es de hoy y avisa, con el día, si es de otro', () => {
+    expect(avisoDeCajaDeOtroDia('2026-12-11', '2026-12-11')).toBeNull();
+    expect(avisoDeCajaDeOtroDia('', '2026-12-11')).toBeNull();
+    expect(avisoDeCajaDeOtroDia('2026-12-06', '2026-12-11')).toBe(
+      'La caja sigue abierta desde el domingo 6 de diciembre: lo que pagues en efectivo ' +
+        'entra en el corte de ese día. Haz el corte al terminar cada día.',
+    );
   });
 });

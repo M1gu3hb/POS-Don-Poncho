@@ -1,8 +1,14 @@
 'use client';
 
-import { SI_NO_SALIO_DE_LA_CAJA, fraseDeDondeSale } from '@morphiqpos/domain/gastos';
+import {
+  SI_NO_SALIO_DE_LA_CAJA,
+  avisoDeCajaDeOtroDia,
+  fraseDeDondeSale,
+} from '@morphiqpos/domain/gastos';
 import { Aviso } from '@morphiqpos/ui/sistema';
 import type { ReactElement } from 'react';
+
+import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
 
 import type { LecturaDelCajon } from './cajon-para-pagar.ts';
 
@@ -50,9 +56,12 @@ function DeDondeSale({ lectura }: { readonly lectura: LecturaDelCajon }): ReactE
       : caso === 'ninguna'
         ? 'No hay una caja abierta: el efectivo no se puede registrar.'
         : 'Hay varias cajas abiertas: registra desde la terminal de la caja de la que salió.';
+  // DP-29: la caja que se quedó abierta de otro día se dice ANTES de guardar.
+  const deOtroDia = caja === null ? null : avisoDeCajaDeOtroDia(caja.fecha, hoyDelNegocio());
   return (
     <div data-de-donde-sale className="flex flex-col gap-(--espacio-1) text-sm">
       <p className="font-medium">{dice}</p>
+      {deOtroDia === null ? null : <Aviso tono="atencion" titulo={deOtroDia} />}
       <p className="text-texto-sutil">{SI_NO_SALIO_DE_LA_CAJA}</p>
     </div>
   );

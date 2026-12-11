@@ -87,10 +87,16 @@ export default function RegistrarGastoDialog({ open, onClose }) {
       // Un gasto en efectivo, además, mueve la caja: `gastos.registrar` escribe
       // el movimiento de salida en la misma transacción y lo fecha con SU
       // sesión de caja, no con lo que teclee la pantalla.
+      //
+      // DP-29: en EFECTIVO no se manda fecha. El servidor le pone la de la caja de la que sale y
+      // rechaza cualquier otra; si la caja se quedó abierta de otro día (en Don Poncho, del domingo anterior),
+      // mandar «hoy» hacía que NINGÚN gasto en efectivo se pudiera registrar desde aquí. Qué día es
+      // esa caja se dice arriba, antes de guardar (`PagoDeLaCaja`).
+      const enEfectivo = form.metodo_pago === 'efectivo';
       await api.comandos.ejecutar(
         '/api/gastos/registrar',
         {
-          fecha: form.fecha,
+          ...(enEfectivo ? {} : { fecha: form.fecha }),
           categoria: form.categoria,
           descripcion: form.descripcion.trim(),
           monto: textoDecimal(monto),
@@ -166,11 +172,18 @@ export default function RegistrarGastoDialog({ open, onClose }) {
             </div>
             <div>
               <Label className="text-xs">Fecha</Label>
-              <Input
-                type="date"
-                value={form.fecha}
-                onChange={(e) => setForm({ ...form, fecha: e.target.value })}
-              />
+              {form.metodo_pago === 'efectivo' ? (
+                // DP-29: en efectivo la fecha es la de la caja de la que sale; no se teclea.
+                <p data-fecha-de-la-caja className="h-9 flex items-center text-sm text-muted-foreground">
+                  La de la caja abierta
+                </p>
+              ) : (
+                <Input
+                  type="date"
+                  value={form.fecha}
+                  onChange={(e) => setForm({ ...form, fecha: e.target.value })}
+                />
+              )}
             </div>
           </div>
 

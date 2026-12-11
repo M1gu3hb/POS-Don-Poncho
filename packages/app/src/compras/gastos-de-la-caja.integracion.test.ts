@@ -105,6 +105,7 @@ describe('de qué caja sale el efectivo (antes de guardar)', () => {
         nombre: 'Caja principal',
         esDeEsteAparato: true,
         esperadoCentavos: String(FONDO),
+        fecha: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/u) as unknown,
       });
       const ajena = await cajon(sinCaja);
       expect(ajena.caja).toMatchObject({
@@ -290,6 +291,72 @@ describe('un gasto en la Caja, uno en efectivo y otro por transferencia en Compr
       );
       expect(cierre.efectivoEsperadoCentavos).toBe(String(hay));
       expect(cierre.diferenciaCentavos).toBe(String(contado - hay));
+    },
+  );
+});
+
+/**
+ * DP-29 · LA CAJA QUE SE QUEDÓ ABIERTA DE OTRO DÍA.
+ *
+ * En la instalación de Don Poncho la caja seguía abierta del domingo y Compras y gastos mandaba la
+ * fecha de hoy: el servidor rechazaba TODO gasto en efectivo con un párrafo largo. La regla se queda
+ * (el gasto lleva la fecha de su caja), pero la lectura de antes de guardar dice de qué día es esa
+ * caja y, sin fecha, el gasto entra en ella.
+ */
+describe('con la caja abierta desde otro día', () => {
+  it(
+    'la lectura dice el día de la caja y un gasto en efectivo sin fecha entra en ella',
+    { timeout: POR_COMANDOS },
+    async () => {
+      const sesion = await abrirCajaReal(enLaCaja, FONDO);
+      // La caja se abrió hace cinco días y nadie hizo el corte.
+      await obtenerDb()
+        .updateTable('sesiones_caja')
+        .set({ abierta_en: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000) })
+        .where('id', '=', sesion)
+        .execute();
+
+      const lectura = await cajon(enLaCaja);
+      const fechaDeLaCaja = lectura.caja?.fecha ?? '';
+      expect(fechaDeLaCaja).toMatch(/^\d{4}-\d{2}-\d{2}$/u);
+
+      // Lo que hacía Compras y gastos: mandar la fecha de hoy. Se sigue rechazando.
+      const hoy = new Date().toISOString().slice(0, 10);
+      expect(hoy).not.toBe(fechaDeLaCaja);
+      const conHoy = await comando(registrarGasto, {
+        entrada: {
+          fecha: hoy,
+          categoria: 'otro',
+          descripcion: 'Con la fecha de hoy',
+          monto: '10.00',
+          metodoPago: 'efectivo',
+        },
+        ambito: enLaCaja,
+        idempotencyKey: clave(),
+      });
+      expect(conHoy.ok).toBe(false);
+
+      // Lo que manda ahora: sin fecha. Entra, con la fecha de su caja.
+      const sinFecha = exigirOk(
+        await comando(registrarGasto, {
+          entrada: {
+            categoria: 'otro',
+            descripcion: 'Sin fecha',
+            monto: '10.00',
+            metodoPago: 'efectivo',
+          },
+          ambito: enLaCaja,
+          idempotencyKey: clave(),
+        }),
+        'gastos.registrar',
+      );
+      expect(sinFecha.sesionCajaId).toBe(sesion);
+      const guardado = await obtenerDb()
+        .selectFrom('gastos')
+        .select((eb) => eb.fn<string>('to_char', ['fecha', eb.val('YYYY-MM-DD')]).as('fecha'))
+        .where('id', '=', sinFecha.gastoId)
+        .executeTakeFirstOrThrow();
+      expect(guardado.fecha).toBe(fechaDeLaCaja);
     },
   );
 });

@@ -140,7 +140,9 @@ export default function PlantillasGastoSection() {
       await api.comandos.ejecutar(
         '/api/gastos/registrar',
         {
-          fecha: fechaIso,
+          // DP-29: en efectivo la fecha la pone el servidor (la de la caja de la que sale); mandar
+          // la de hoy con la caja abierta de otro día hacía que el pago se rechazara.
+          ...((plantilla.metodo_pago || 'efectivo') === 'efectivo' ? {} : { fecha: fechaIso }),
           categoria: plantilla.categoria || 'servicios',
           descripcion: plantilla.nombre,
           monto: textoDecimal(Number(plantilla.monto_sugerido) || 0),

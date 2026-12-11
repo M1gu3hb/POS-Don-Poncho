@@ -9,7 +9,9 @@ export {
 export {
   RENGLON_DE_COMPRAS_Y_GASTOS,
   SI_NO_SALIO_DE_LA_CAJA,
+  avisoDeCajaDeOtroDia,
   avisoDeEfectivoNegativo,
+  diaLegible,
   fraseDeDondeSale,
   frasePagado,
   type MetodoDeGasto,
