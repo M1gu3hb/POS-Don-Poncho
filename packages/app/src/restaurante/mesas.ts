@@ -17,6 +17,7 @@ import {
   ORDEN_YA_CERRADA,
 } from './mesas-escrituras.ts';
 import { separarMesas, unionAbiertaDeMesa } from './sala-escrituras.ts';
+import { meseroQueAtiende } from './mesero-que-atiende.ts';
 import { encabezaLaUnion, exigirQueNoEsteAbsorbida } from './union-del-salon.ts';
 
 /**
@@ -52,13 +53,22 @@ export const abrirMesa = definirComando<Transaccion, typeof entradaAbrirMesa, Re
   roles: [...ROLES_DE_SALA],
   paquetes: PAQUETES_RESTAURANTE,
   sucursal: { mesaId: 'mesas' },
+  sinFrontera: {
+    atiende:
+      'El equipo es del negocio: el mesero se valida contra la organización y su puesto, no por sucursal.',
+  },
   modulo: 'mesas',
   entrada: entradaAbrirMesa,
   async ejecutar(ctx, entrada) {
-    const { organizacionId, terminalId, empleoId } = ctx.ambito;
+    const { organizacionId, terminalId, empleoId, rol } = ctx.ambito;
 
     const mesa = await ctx.paso('cargar_mesa', () =>
       mesaOperable(ctx.tx, organizacionId, entrada.mesaId),
+    );
+
+    // DP-31: la cuenta (y su propina) es de quien la atiende, que no siempre es quien la abre.
+    const atiende = await ctx.paso('cargar_mesero_que_atiende', () =>
+      meseroQueAtiende(ctx.tx, { organizacionId, empleoId, rol, elegido: entrada.atiende }),
     );
 
     await ctx.paso('mirar_si_esta_unida', () =>
@@ -83,7 +93,7 @@ export const abrirMesa = definirComando<Transaccion, typeof entradaAbrirMesa, Re
         // porque `ordenes_carrito_por_terminal` sólo acota mostrador (§35.9):
         // sin ese estrechamiento la segunda mesa de la noche reventaría aquí.
         terminalId,
-        empleoId,
+        empleoId: atiende,
         mesaId: mesa.id,
         entrada,
       }),
@@ -96,18 +106,25 @@ export const abrirMesa = definirComando<Transaccion, typeof entradaAbrirMesa, Re
         mesaId: mesa.id,
         ordenId,
         empleoId,
+        atiendeId: atiende,
         estadoAnterior: mesa.estado,
         ahora: ctx.ahora,
         // Quien abre la mesa la atiende, salvo que ya hubiera alguien asignado.
-        // El modo «con asignación» de `Mesero.jsx:311-315` no se pisa.
-        tomarLaAtencion: mesa.empleadoAtiendeId === null,
+        // El modo «con asignación» de `Mesero.jsx:311-315` no se pisa. Si quien
+        // abre eligió al mesero (DP-31), esa elección manda.
+        tomarLaAtencion: entrada.atiende !== undefined || mesa.empleadoAtiendeId === null,
         entrada,
       }),
     );
 
     ctx.auditar({
       entidadId: mesa.id,
-      payload: { ordenId, mesaNumero: mesa.numero, personas: entrada.personas },
+      payload: {
+        ordenId,
+        mesaNumero: mesa.numero,
+        personas: entrada.personas,
+        ...(atiende === empleoId ? {} : { atiende }),
+      },
     });
 
     return {

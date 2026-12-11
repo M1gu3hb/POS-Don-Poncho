@@ -46,6 +46,11 @@ export const entradaAbrirMesa = z.object({
   celebracionEspecial: z.boolean().default(false),
   tipoCelebracion: texto(60).optional(),
   notas: texto(300).optional(),
+  /**
+   * DP-31 · El mesero que atenderá la mesa, cuando la abre alguien más (la caja, la dueña). Su
+   * cuenta y su propina quedan a nombre de ese mesero. Sin él, la atiende quien la abre.
+   */
+  atiende: z.uuid().optional(),
 });
 
 export const entradaLiberarMesa = z.object({

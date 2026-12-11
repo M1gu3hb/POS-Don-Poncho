@@ -110,6 +110,8 @@ interface DatosDeAtadura {
   readonly mesaId: string;
   readonly ordenId: string;
   readonly empleoId: string;
+  /** DP-31 · Quien la atenderá: el mesero elegido por quien abre, o quien abre. */
+  readonly atiendeId: string;
   readonly estadoAnterior: string;
   readonly tomarLaAtencion: boolean;
   readonly ahora: Date;
@@ -128,7 +130,7 @@ export async function atarMesaAOrden(tx: Transaccion, datos: DatosDeAtadura): Pr
       notas_alergias: vacioANulo(entrada.notasAlergias),
       celebracion_especial: entrada.celebracionEspecial,
       tipo_celebracion: entrada.celebracionEspecial ? vacioANulo(entrada.tipoCelebracion) : null,
-      ...(datos.tomarLaAtencion ? { empleado_atiende_id: datos.empleoId } : {}),
+      ...(datos.tomarLaAtencion ? { empleado_atiende_id: datos.atiendeId } : {}),
     })
     .where('organizacion_id', '=', datos.organizacionId)
     .where('id', '=', datos.mesaId)

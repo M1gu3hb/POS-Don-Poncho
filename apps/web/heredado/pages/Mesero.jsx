@@ -716,6 +716,8 @@ function Mesero() {
           notasAlergias: alergias,
           celebracionEspecial: celebracion,
           tipoCelebracion: celebracion ? tipoCele : '',
+          // DP-31: la caja o la dueña la abren a nombre del mesero que la atiende.
+          ...(formData?.atiende ? { atiende: formData.atiende } : {}),
         },
         claveAbrirRef.current,
       );
@@ -1773,6 +1775,7 @@ function Mesero() {
           }
         }}
         mesa={mesaParaAbrir}
+        elegirMesero={posUser?.rol !== ROLES.WAITER}
         loading={abriendoMesa}
         onConfirm={confirmarAbrirMesa}
       />

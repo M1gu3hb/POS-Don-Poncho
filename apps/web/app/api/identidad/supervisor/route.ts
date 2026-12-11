@@ -37,7 +37,16 @@ const Entrada = z.object({
   ordenId: z.uuid().optional(),
   // DP-25 · `ver_pin`: el dueño teclea SU PIN para ver el de otra persona.
   para: z
-    .enum(['descuento', 'cancelacion', 'retiro', 'cajon', 'ver_pin', 'corte_sin_conteo'])
+    .enum([
+      'descuento',
+      'cancelacion',
+      'retiro',
+      'cajon',
+      'ver_pin',
+      'corte_sin_conteo',
+      // DP-31 · Devolver dinero de una venta cobrada.
+      'devolucion',
+    ])
     .optional(),
   /** DP-14.2 · El descuento exacto que se autoriza, en centavos: la firma lo lleva. */
   montoCentavos: z.number().int().min(1).max(100_000_000).optional(),

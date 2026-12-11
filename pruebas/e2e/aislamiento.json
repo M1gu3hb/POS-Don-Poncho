@@ -738,8 +738,11 @@
       "roles": ["administrador", "cajero", "dueno", "gerente", "mesero"],
       "paquetes": ["restaurante"],
       "idRequerido": true,
-      "cuerpo": { "mesaId": "⟨mesas⟩", "personas": 1 },
-      "ids": [{ "camino": "mesaId", "tabla": "mesas" }]
+      "cuerpo": { "mesaId": "⟨mesas⟩", "personas": 1, "atiende": "⟨?⟩" },
+      "ids": [
+        { "camino": "mesaId", "tabla": "mesas" },
+        { "camino": "atiende", "tabla": null }
+      ]
     },
     {
       "ruta": "/api/restaurante/agregar-a-la-union",
@@ -1231,7 +1234,8 @@
         "ordenId": "⟨ordenes⟩",
         "lineas": [{ "ordenLineaId": "⟨orden_lineas⟩", "cantidad": "prueba de aislamiento" }],
         "metodo": "efectivo",
-        "motivo": "prueba de aislamiento"
+        "motivo": "prueba de aislamiento",
+        "autorizacion": "prueba de aislamiento"
       },
       "ids": [
         { "camino": "ordenId", "tabla": "ordenes" },

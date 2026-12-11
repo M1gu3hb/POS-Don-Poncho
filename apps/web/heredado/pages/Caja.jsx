@@ -59,6 +59,7 @@ import MesasPendientesCierreDialog from '@/components/caja/MesasPendientesCierre
 import { obtenerMesasPendientesCierre } from '@/utils/mesasPendientesCierre';
 import { useCajaAbierta } from '@/lib/useCajaAbierta';
 import { AvisoDeCortePendiente } from '~/caja/AvisoDeCortePendiente';
+import { AvisoDelCorteDelDia } from '~/caja/AvisoDelCorteDelDia';
 import { esCajaPendienteDeCorte } from '~/caja/corte-pendiente';
 import { sumarSubtotalDetalles } from '@/utils/ventaTotales';
 import { TIPO_VENTA } from '@/utils/tipoVentaUtils';
@@ -1279,6 +1280,15 @@ export default function Caja() {
           setLugarParaAbrir(null);
           setShowAbrirCaja(true);
         }}
+      />
+      {/* DP-31 · Desde la tarde, con la caja de HOY abierta: «haz el corte de hoy antes de irte». */}
+      <AvisoDelCorteDelDia
+        abiertaEn={
+          cajaAbierta?.fecha_apertura || cajaAbierta?.fecha_inicio || cajaAbierta?.created_date
+        }
+        pendienteDeOtroDia={Boolean(pendienteDeCorte)}
+        valores={config}
+        alHacerElCorte={intentarAbrirCierreDiario}
       />
       {/* Header — responsive: stack en móvil, botones en grid 3-col */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
