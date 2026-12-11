@@ -98,8 +98,7 @@ test.describe('los sonidos de la interfaz', () => {
 
     await abrirSeccion(duena, 'Este aparato');
     const interruptor = duena.getByRole('switch', { name: /Modo espera en este aparato/ });
-    // Desde DP-28 el modo espera viene APAGADO: el primer toque lo enciende (Clasp) y el segundo
-    // lo apaga (Unclasp).
+    // DP-28 · El modo espera viene apagado: el primer toque lo enciende (Clasp) y el segundo lo apaga.
     await interruptor.click();
     await sono(duena, 'clasp');
     await interruptor.click();

@@ -211,6 +211,13 @@ const DESCRIPCIONES: Readonly<
   },
   'venta.registrar_impresion': (p, folios) =>
     `${p['reimpresion'] === true ? 'Reimprimió' : 'Imprimió'} el ticket${texto(p['folio']) === '' ? '' : ` ${folioVisible(null, texto(p['folio']), folios)}`}${p['reimpresion'] === true ? ` (salida ${texto(p['numero'])})` : ''}`,
+  'impresion.registrar_resultado': (p) => {
+    const titulo = texto(p['titulo']) || 'un documento';
+    if (p['resultado'] === 'salio') return `Salió en la impresora: ${titulo}`;
+    if (p['resultado'] === 'fallo')
+      return `No salió en la impresora: ${titulo}${texto(p['codigo']) ? ` (${texto(p['codigo'])})` : ''}`;
+    return `Abrió la impresión del navegador: ${titulo} (sin confirmar)`;
+  },
   'catalogo.marcar_agotado': (p) =>
     p['agotado'] === true
       ? `Marcó «${texto(p['nombre'])}» agotado por hoy`
