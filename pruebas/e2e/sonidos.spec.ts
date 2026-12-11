@@ -98,10 +98,12 @@ test.describe('los sonidos de la interfaz', () => {
 
     await abrirSeccion(duena, 'Este aparato');
     const interruptor = duena.getByRole('switch', { name: /Modo espera en este aparato/ });
-    await interruptor.click();
-    await sono(duena, 'unclasp');
+    // Desde DP-28 el modo espera viene APAGADO: el primer toque lo enciende (Clasp) y el segundo
+    // lo apaga (Unclasp).
     await interruptor.click();
     await sono(duena, 'clasp');
+    await interruptor.click();
+    await sono(duena, 'unclasp');
   });
 
   test('un diálogo que se abre suena a Popover y al cerrarse a Fold', async ({ browser }, info) => {
