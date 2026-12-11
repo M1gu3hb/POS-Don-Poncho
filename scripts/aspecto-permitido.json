@@ -3367,6 +3367,18 @@
       "archivo": "apps/web/heredado/pages/Dashboard.jsx",
       "porque": "DP-26 (DP-D232): el Tablero de dueño, administrador y gerente avisa de la caja que sigue abierta de un día de trabajo anterior («La Caja 1 sigue abierta desde el domingo 22-11. Haz su corte antes de cobrar.»), con «Ir a la Caja». El aviso es una pieza nueva (`AvisoDeCajaSinCortar`); lo del heredado es el botón del enlace, con el blanco táctil en tokens. Nada de lo que ya se veía cambia.",
       "testigos": ["+ clase:min-h-[max(2.75rem,var(--altura-control))]", "+ texto:Ir a la Caja"]
+    },
+    {
+      "archivo": "apps/web/heredado/components/compras/RegistrarGastoDialog.jsx",
+      "porque": "DP-29: en efectivo el campo Fecha del gasto ya no se teclea; dice «La de la caja abierta», porque el servidor le pone la fecha de la caja de la que sale y rechazaba la de hoy cuando la caja seguía abierta de otro día. Con tarjeta o transferencia el campo de fecha no cambia.",
+      "testigos": [
+        "+ clase:flex",
+        "+ clase:text-sm",
+        "+ clase:text-muted-foreground",
+        "+ clase:h-9",
+        "+ clase:items-center",
+        "+ texto:La de la caja abierta"
+      ]
     }
   ]
 }
