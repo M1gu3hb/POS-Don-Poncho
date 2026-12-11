@@ -21,6 +21,8 @@ export interface CajonParaPagar {
     readonly nombre: string;
     readonly esDeEsteAparato: boolean;
     readonly esperadoCentavos: string;
+    /** El día de esa caja (`YYYY-MM-DD`): la fecha que el servidor le pone al gasto en efectivo. */
+    readonly fecha: string;
   } | null;
 }
 

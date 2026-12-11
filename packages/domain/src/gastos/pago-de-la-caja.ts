@@ -48,3 +48,47 @@ export function avisoDeEfectivoNegativo(
 
 /** El renglón del corte: lo que sacaron los gastos y las compras en efectivo. */
 export const RENGLON_DE_COMPRAS_Y_GASTOS = 'Compras y gastos pagados de la caja';
+
+const DIAS = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'] as const;
+const MESES = [
+  'enero',
+  'febrero',
+  'marzo',
+  'abril',
+  'mayo',
+  'junio',
+  'julio',
+  'agosto',
+  'septiembre',
+  'octubre',
+  'noviembre',
+  'diciembre',
+] as const;
+
+/** `2026-12-06` → «sábado 6 de diciembre». Lo que no es un día se devuelve tal cual. */
+export function diaLegible(fecha: string): string {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})$/u.exec(fecha);
+  if (partes === null) return fecha;
+  const [, anio, mes, dia] = partes;
+  const instante = new Date(Date.UTC(Number(anio), Number(mes) - 1, Number(dia)));
+  if (Number.isNaN(instante.getTime())) return fecha;
+  const nombreDelDia = DIAS[instante.getUTCDay()] ?? '';
+  const nombreDelMes = MESES[instante.getUTCMonth()] ?? '';
+  return `${nombreDelDia} ${String(instante.getUTCDate())} de ${nombreDelMes}`;
+}
+
+/**
+ * EL AVISO DE LA CAJA QUE SE QUEDÓ ABIERTA DE OTRO DÍA (DP-29), o `null` si es la de hoy.
+ *
+ * Un gasto en efectivo lleva la fecha de la caja de la que sale (`fechaDelGastoEnEfectivo`). En la
+ * instalación de Don Poncho la caja seguía abierta de un día anterior y Compras y gastos mandaba la fecha de
+ * hoy: el servidor lo rechazaba con un párrafo que nadie entendía. Ahora la pantalla no manda fecha
+ * en efectivo y, antes de guardar, dice de qué día es la caja y que falta el corte.
+ */
+export function avisoDeCajaDeOtroDia(fechaDeLaCaja: string, hoy: string): string | null {
+  if (fechaDeLaCaja === '' || fechaDeLaCaja === hoy) return null;
+  return (
+    `La caja sigue abierta desde el ${diaLegible(fechaDeLaCaja)}: lo que pagues en efectivo ` +
+    'entra en el corte de ese día. Haz el corte al terminar cada día.'
+  );
+}
