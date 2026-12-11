@@ -4713,3 +4713,24 @@ conexión al cerrar y la reimpresión desde Registros. Falta decir qué queda en
 - **El mapa de QA** (`MATRIZ.md`, `matriz.json`) no se regeneró (DP-D237): `efectos.json` sí lleva la clave y sus pruebas.
 
 **Consecuencias.** `docs/PROGRESO-DP27.md` queda como bitácora cerrada.
+
+## DP-D240 · DP-28 · El modo espera viene apagado en todos los aparatos · 11-12-2026
+
+**Contexto.** Las terminales de Don Poncho son viejas y lentas; la capa del modo espera (la hora, el logo y
+Morfi animado) las alentaba. Miguel pidió apagarlo ya en todas las pantallas (cocina, caja, tablero,
+administración; el mesero nunca se dormía) y que el negocio lo encienda por su cuenta si lo quiere.
+
+**Decisión.**
+- **Lo de omisión es apagado** (`ESPERA_DE_OMISION = { activa: false, minutos: null }`,
+  `apps/web/src/espera/preferencia-del-aparato.ts`). Sin espera tampoco se pide Wake Lock: la pantalla
+  queda a lo que diga el sistema operativo del aparato, como antes de DP-11.2.
+- **Lo guardado antes no cuenta.** La preferencia vive en `localStorage` de cada aparato, así que cambiar
+  sólo lo de omisión no apagaba un aparato donde alguien ya había tocado el interruptor. Lo que se guarda
+  desde ahora lleva `version: 2` (`VERSION_DE_LA_ESPERA`); lo que no la trae se lee como apagado. Misma
+  clave (`morphiqpos.modo-espera`): el mapa de QA y la documentación no cambian de nombre.
+- **Encenderlo** sigue en Configuración → Este aparato, por aparato; la tarjeta dice que viene apagado.
+- **Pruebas:** `abrirConReloj` (e2e) enciende la espera en el aparato de la prueba si no tiene nada
+  vigente (`encenderLaEspera`), como lo haría el negocio; la prueba de «Este aparato» comprueba que viene
+  apagado aunque hubiera un «encendido» de antes.
+
+**Para el maestro.** Decidir por negocio si la espera viene encendida; en terminales modestas, apagada.

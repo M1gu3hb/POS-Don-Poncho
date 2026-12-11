@@ -100,11 +100,35 @@ export async function comandaNueva(duena: Page): Promise<string> {
 }
 
 /**
+ * DP-28: el modo espera viene APAGADO en cada aparato. Las pruebas que lo ejercitan lo encienden
+ * como lo haría el negocio en Configuración → Este aparato, sólo si el aparato no tiene nada
+ * guardado: lo que la prueba decida después (apagarlo en la pantalla) se respeta al navegar.
+ */
+export async function encenderLaEspera(pagina: Page): Promise<void> {
+  await pagina.addInitScript(() => {
+    try {
+      const clave = 'morphiqpos.modo-espera';
+      const guardado = window.localStorage.getItem(clave);
+      const vigente =
+        guardado !== null && (JSON.parse(guardado) as { version?: unknown }).version === 2;
+      if (!vigente)
+        window.localStorage.setItem(
+          clave,
+          JSON.stringify({ version: 2, activa: true, minutos: null }),
+        );
+    } catch {
+      // Sin almacén: la prueba lo dirá al no dormirse.
+    }
+  });
+}
+
+/**
  * Abre la pantalla con el reloj de Playwright y espera a que esté pintada. Adelantar el reloj
  * antes de que el modo espera se monte no prueba nada: empezaría a contar DESPUÉS del salto, y
  * un «no se durmió» pasaría por eso y no por la regla.
  */
 export async function abrirConReloj(pagina: Page, ruta: string): Promise<void> {
+  await encenderLaEspera(pagina);
   await pagina.clock.install();
   await pagina.goto(ruta);
   await expect(pagina.getByRole('heading', { level: 1 }).first()).toBeVisible();
