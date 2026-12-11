@@ -18,3 +18,17 @@ export {
   type ResumenDelPeriodo,
   type TotalDelDia,
 } from './resumen-del-periodo.ts';
+export {
+  CAMINOS_DE_IMPRESION,
+  DOCUMENTOS_IMPRESOS,
+  REGISTRAR_RESULTADO,
+  RESULTADOS_DE_IMPRESION,
+  entradaImpresiones,
+  entradaResultadoDeImpresion,
+  impresiones,
+  impresionesEnLaBase,
+  registrarResultadoDeImpresion,
+  type FalloDeImpresion,
+  type Impresiones,
+  type RenglonDeImpresiones,
+} from './impresiones.ts';

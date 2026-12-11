@@ -37,6 +37,7 @@ import {
   salioElPapel,
 } from '~/impresion/imprimir-documento';
 import { anchoDeLasClases, anchoDelPapel, paginaDeImpresion } from '~/impresion/papel';
+import { reportarImpresion } from '~/impresion/reportar-impresion';
 import { marcarReimpresion, quitarMarcas } from '~/impresion/termico/decorar';
 import { nuevoIdDeTrabajo } from '~/impresion/termico/trabajo';
 
@@ -107,6 +108,14 @@ async function imprimirConElNavegador({ modo, title, ancho, objetivo }) {
   setTimeout(() => {
     window.print();
     if (salida.ordenId !== null) salioElPapel(salida.ordenId);
+    // DP-30 · El diálogo del navegador no dice si se imprimió o se canceló: queda «sin confirmar».
+    if (modo === 'thermal' && objetivo) {
+      const { tipo } = datosDelDocumento(objetivo);
+      reportarImpresion(
+        { documento: tipo, camino: 'navegador', resultado: 'sin_confirmar', codigo: null, titulo: title },
+        nuevoIdDeTrabajo(tipo),
+      );
+    }
     // Fallback por si afterprint no dispara
     setTimeout(cleanup, 1500);
   }, 80);
