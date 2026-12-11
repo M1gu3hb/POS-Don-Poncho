@@ -57,6 +57,7 @@ import { hoyDelNegocio } from '~/cliente/dia-del-negocio';
 import { invocarComando } from '~/cliente/api';
 import { CancelacionesRegistradas } from '~/corte/CancelacionesRegistradas';
 import { AuditoriaReciente } from '~/registros/AuditoriaReciente';
+import { Impresiones } from '~/registros/Impresiones';
 import { LoMasVendido } from '~/registros/LoMasVendido';
 import { usePuesto } from '@/components/configuracion/usePuesto';
 import { puedeEliminarCortes } from '@/components/configuracion/puestos';
@@ -368,6 +369,9 @@ export default function Registros() {
 
       {/* DP-22 · Lo más vendido del periodo (por platillo y por mesero), sumado en el servidor. */}
       <LoMasVendido peticion={peticion} />
+
+      {/* DP-29 · Qué papeles salieron de verdad, por aparato y por persona. */}
+      <Impresiones peticion={peticion} />
 
       {/* Buscador universal */}
       <div className="relative">

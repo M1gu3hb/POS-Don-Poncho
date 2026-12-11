@@ -17,6 +17,7 @@ import { copiasDe, esDocumentoTermico, type DocumentoTermico } from './copias.ts
 import { imprimirEnLaApp } from './imprimir-en-la-app.ts';
 import { pedirElPermisoDe } from './permiso-de-la-impresora.ts';
 import { puenteDeLaApp, type MorphiqApp } from './puente/contrato.ts';
+import { reportarImpresion, resultadoDelFin } from './reportar-impresion.ts';
 import { marcarReimpresion, ponerPie } from './termico/decorar.ts';
 import type { Pieza } from './termico/dibujar-elemento.ts';
 import { pieDeLaCopia, rotuloDeReimpresion } from './termico/estilo.ts';
@@ -155,6 +156,36 @@ const YA_QUEDO: Readonly<Record<DocumentoTermico, string>> = {
 };
 
 /**
+ * DP-29 · Cuando el trabajo acaba —bien, mal o con una excepción— se reporta cómo acabó. Se cuelga
+ * de la tarea y no de la mesa: si la app contesta después del plazo de la barra, lo que reporta es lo
+ * que de verdad pasó con el papel.
+ */
+async function reportarAlTerminar(
+  trabajo: Promise<FinDelTrabajo>,
+  datos: { readonly tipo: DocumentoTermico; readonly titulo: string; readonly id: string },
+): Promise<FinDelTrabajo> {
+  const avisar = (fin: FinDelTrabajo): void => {
+    const acabo = resultadoDelFin(fin);
+    if (acabo === null) return;
+    reportarImpresion(
+      { documento: datos.tipo, camino: 'app', titulo: datos.titulo, ...acabo },
+      datos.id,
+    );
+  };
+  try {
+    const fin = await trabajo;
+    avisar(fin);
+    return fin;
+  } catch (error: unknown) {
+    avisar({
+      ok: false,
+      fallo: { codigo: 'DESCONOCIDO', titulo: 'No se pudo imprimir', queHacer: '' },
+    });
+    throw error;
+  }
+}
+
+/**
  * Intenta imprimir por la app. `true` si la app se hace cargo (aunque termine mandándolo al
  * navegador porque el aparato no imprime ese documento); `false` si no hay app o el documento no
  * es térmico: quien llama sigue con el navegador.
@@ -176,7 +207,12 @@ export function imprimirDirecto(documento: DocumentoEnPantalla): boolean {
     await MESA_DE_TRABAJOS.lanzar(
       clave,
       () => nuevoIdDeTrabajo(tipo),
-      (controles) => tarea(app, perfil, documento, lienzo, controles),
+      (controles) =>
+        reportarAlTerminar(tarea(app, perfil, documento, lienzo, controles), {
+          tipo,
+          titulo: documento.titulo,
+          id: controles.id,
+        }),
       {
         titulo: documento.titulo,
         alNavegador: documento.alNavegador,
