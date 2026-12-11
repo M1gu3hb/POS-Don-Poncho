@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Sparkles, Users, AlertTriangle, PartyPopper } from 'lucide-react';
+import ElegirMeseroQueAtiende, { useMeserosActivos } from './ElegirMeseroQueAtiende';
 
 /**
  * 6A — Diálogo unificado para abrir una mesa desde Mesero.
@@ -24,9 +25,22 @@ import { Sparkles, Users, AlertTriangle, PartyPopper } from 'lucide-react';
  *
  * El padre maneja `open`, recibe los datos en `onConfirm(form)` y muestra
  * el toast/redirección. Si se cancela, el padre cierra el dialog.
+ *
+ * DP-31 · `elegirMesero`: quien abre no es mesero (la caja, la dueña). Se pregunta qué mesero la
+ * atenderá y viaja en `form.atiende`; sin elegirlo no se abre, salvo que no haya meseros activos.
  */
-export default function AbrirMesaDialog({ open, onOpenChange, mesa, onConfirm, loading = false }) {
+export default function AbrirMesaDialog({
+  open,
+  onOpenChange,
+  mesa,
+  onConfirm,
+  loading = false,
+  elegirMesero = false,
+}) {
+  const { meseros, listos } = useMeserosActivos(open && elegirMesero);
+  const pideMesero = elegirMesero && meseros.length > 0;
   const [form, setForm] = useState({
+    atiende: '',
     personas: 2,
     cliente_nombre: '',
     notas: '',
@@ -39,6 +53,7 @@ export default function AbrirMesaDialog({ open, onOpenChange, mesa, onConfirm, l
   useEffect(() => {
     if (open) {
       setForm({
+        atiende: '',
         personas: 2,
         cliente_nombre: '',
         notas: '',
@@ -49,8 +64,11 @@ export default function AbrirMesaDialog({ open, onOpenChange, mesa, onConfirm, l
     }
   }, [open, mesa?.id]);
 
+  // Mientras se lee la lista de meseros no se deja abrir: se abriría a nombre de quien abre.
+  const faltaMesero = elegirMesero && (!listos || (pideMesero && form.atiende === ''));
+
   const handleConfirm = () => {
-    if (loading) return;
+    if (loading || faltaMesero) return;
     onConfirm?.(form);
   };
 
@@ -64,6 +82,14 @@ export default function AbrirMesaDialog({ open, onOpenChange, mesa, onConfirm, l
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-3">
+          {pideMesero && (
+            <ElegirMeseroQueAtiende
+              meseros={meseros}
+              valor={form.atiende}
+              onCambio={(id) => setForm({ ...form, atiende: id })}
+            />
+          )}
+
           {/* Personas */}
           <div>
             <Label htmlFor="abrir-mesa-personas" className="text-xs flex items-center gap-1">
@@ -171,12 +197,12 @@ export default function AbrirMesaDialog({ open, onOpenChange, mesa, onConfirm, l
           </Button>
           <Button
             onClick={handleConfirm}
-            disabled={loading}
+            disabled={loading || faltaMesero}
             style={{
               background: 'linear-gradient(135deg, hsl(4,72%,46%) 0%, hsl(4,72%,36%) 100%)',
             }}
           >
-            {loading ? 'Abriendo…' : 'Abrir mesa'}
+            {loading ? 'Abriendo…' : faltaMesero && listos ? 'Elige al mesero' : 'Abrir mesa'}
           </Button>
         </DialogFooter>
       </DialogContent>

@@ -1692,3 +1692,29 @@ Miguel, en el restaurante el día de la entrega. Sin migraciones; no cambia dine
   de un solo uso; el corte de la caja vieja no espera a las mesas de hoy. DP-D232. Sin migración.
 - **Parte C:** H1 NO se activó (el comando guarda la hora del servidor, exige un dueño de plataforma activo y el 5432). DP-D233.
 - Para retomar: si el contexto se compacta, se relee `docs/PROGRESO-DP26.md` primero.
+
+## DP-31 · La mesa a nombre de su mesero, devolver con PIN y el aviso del corte de hoy (11-12-2026)
+
+Viene del diagnóstico de uso en producción (19-11 a 11-12): la caja trabaja con la sesión del dueño
+(la dueña cobra desde su cuartito, es lo normal), los cortes se cuentan al día siguiente y no cuadran,
+y la dueña a veces abre la mesa que el mesero olvidó abrir.
+
+- **La mesa a nombre del mesero:** `restaurante.abrir_mesa` acepta `atiende` (empleo de un mesero
+  activo). Sólo caja, gerente, administrador y dueño lo usan; un mesero no abre a nombre de otro
+  (`MOVIMIENTO_NO_PERMITIDO`). La cuenta y la mesa quedan a nombre del mesero, y con ellas la propina;
+  la bitácora de la mesa sigue diciendo quién la abrió. Pantalla: `AbrirMesaDialog` pregunta «¿Qué
+  mesero atenderá esta mesa?» cuando quien abre no es mesero (`ElegirMeseroQueAtiende.jsx`). Sin
+  meseros activos no pregunta. Pruebas: `mesa-a-nombre-del-mesero.integracion.test.ts` (6).
+- **Devolver con usuario y PIN, siempre:** `venta.devolver_venta` en la ruta pasa por
+  `devolverVentaConPin` (`venta/devolucion-con-pin.ts`), que exige una firma `para: 'devolucion'`
+  atada a ESA venta, de un solo uso, aunque la sesión sea del dueño. Quién autorizó va en la
+  auditoría (`autorizadoPor`). `devolverVenta` sigue igual y sus pruebas prueban la cuenta del dinero.
+  Pantalla: `DevolucionDeVenta` pide el PIN con `PinDeSupervisor`. Pruebas:
+  `devolucion-con-pin.integracion.test.ts` (5).
+- **«Haz el corte de hoy antes de irte»:** aviso en la caja desde las 17:00 (`aviso_corte_hora` en la
+  configuración) mientras la caja de HOY siga abierta. La de otro día ya la cubre DP-26. Regla pura en
+  `apps/web/src/caja/aviso-del-corte-del-dia.ts` (5 unitarias).
+- Mutación: quitar la mesa elegida, el filtro de activo, la atadura a la venta y el gasto de la firma
+  pone rojas sus pruebas.
+- NO comprobado: el build ni las pantallas en un aparato real; sólo tipos, lint, unitarias (7,724) e
+  integración (1,279) contra Postgres 16 local (CI usa 17.6).

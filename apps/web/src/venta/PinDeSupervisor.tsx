@@ -59,7 +59,14 @@ export function PinDeSupervisor({
   /** La cuenta a la que se ata la autorización; el retiro no tiene cuenta, va por su monto. */
   readonly ordenId?: string;
   /** DP-25 · `ver_pin`: el dueño teclea el suyo para ver el PIN de otra persona. */
-  readonly para: 'descuento' | 'cancelacion' | 'retiro' | 'cajon' | 'ver_pin' | 'corte_sin_conteo';
+  readonly para:
+    | 'descuento'
+    | 'cancelacion'
+    | 'retiro'
+    | 'cajon'
+    | 'ver_pin'
+    | 'corte_sin_conteo'
+    | 'devolucion';
   readonly quienesAutorizan?: readonly QuienAutoriza[];
   /** El `id` del campo del PIN: dos formularios en una pantalla no lo comparten. */
   readonly idDelCampo: string;

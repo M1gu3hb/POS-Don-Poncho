@@ -190,6 +190,12 @@ export async function abrirLaMesa(
   await yaAbierto(apertura);
   // «Número de personas» no está ligado a su campo: es el único numérico del diálogo.
   await apertura.getByRole('spinbutton').first().fill(String(personas));
+  // DP-31 · Si la abre quien no es mesero (la dueña, la caja), el diálogo pregunta qué mesero la
+  // atiende y no deja abrir sin elegirlo: se elige al primero de la lista.
+  const meseros = apertura.locator('[data-elegir-mesero] button');
+  const confirmar = apertura.getByRole('button', { name: 'Abrir mesa', exact: true });
+  await expect(confirmar.or(meseros.first())).toBeVisible();
+  if ((await meseros.count()) > 0) await meseros.first().click();
   const abierta = page.waitForResponse(
     (r) => new URL(r.url()).pathname === '/api/restaurante/abrir-mesa' && r.ok(),
   );

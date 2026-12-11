@@ -12,6 +12,7 @@ import { ErrorApi, invocarComando } from '~/cliente/api';
 
 import { importeDeLinea, pendienteDe, type LineaParaDevolver } from './devolucion.ts';
 import { LO_PREPARADO_NO_REGRESA } from './lo-preparado.ts';
+import { PinDeSupervisor } from './PinDeSupervisor';
 import { folioVisible, type ConFolios } from '@morphiqpos/domain/venta';
 import { useConfig } from '@/lib/ConfigContext';
 
@@ -28,6 +29,10 @@ import { useConfig } from '@/lib/ConfigContext';
  * Sólo se ofrecen los métodos con que se PAGÓ esa venta y por no más de lo que entró por
  * ellos: devolver en efectivo lo pagado con tarjeta es la forma más vieja de sacar dinero
  * del cajón, y el servidor lo rechaza igual.
+ *
+ * DP-31 · Antes de devolver se pide el usuario y el PIN de un gerente, administrador o dueño,
+ * aunque la sesión ya sea del dueño (la caja de Don Poncho trabaja con ella). El servidor no
+ * devuelve sin esa firma (`venta/devolucion-con-pin.ts`).
  */
 
 interface VentaParaDevolver {
@@ -70,6 +75,7 @@ export function DevolucionDeVenta({ alDevolver }: { readonly alDevolver: () => v
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<{ tono: 'peligro' | 'atencion'; texto: string } | null>(null);
   const [hecha, setHecha] = useState<Devuelta | null>(null);
+  const [firmando, setFirmando] = useState(false);
 
   async function buscar(): Promise<void> {
     if (folio.trim() === '') {
@@ -79,6 +85,7 @@ export function DevolucionDeVenta({ alDevolver }: { readonly alDevolver: () => v
     setOcupado(true);
     setAviso(null);
     setHecha(null);
+    setFirmando(false);
     try {
       const encontrada = await invocarComando<VentaParaDevolver>('/api/venta/para-devolver', {
         folio: folio.trim(),
@@ -106,7 +113,8 @@ export function DevolucionDeVenta({ alDevolver }: { readonly alDevolver: () => v
     venta?.disponible.find((d) => d.metodo === metodo)?.centavos ?? '0',
   );
 
-  async function devolver(): Promise<void> {
+  /** Primero se revisa lo capturado; si está bien, se pide el usuario y el PIN de quien autoriza. */
+  function pedirFirma(): void {
     if (venta === null || metodo === null) return;
     if (elegidas.length === 0 || malas) {
       setAviso({
@@ -119,6 +127,13 @@ export function DevolucionDeVenta({ alDevolver }: { readonly alDevolver: () => v
       setAviso({ tono: 'atencion', texto: 'Escribe por qué se devuelve.' });
       return;
     }
+    setAviso(null);
+    setFirmando(true);
+  }
+
+  async function devolver(autorizacion: string): Promise<void> {
+    if (venta === null || metodo === null) return;
+    setFirmando(false);
     setOcupado(true);
     setAviso(null);
     try {
@@ -128,6 +143,7 @@ export function DevolucionDeVenta({ alDevolver }: { readonly alDevolver: () => v
         metodo,
         motivo: motivo.trim(),
         regresaAlInventario: regresa,
+        autorizacion,
       });
       setHecha(resultado);
       setVenta(null);
@@ -314,17 +330,40 @@ export function DevolucionDeVenta({ alDevolver }: { readonly alDevolver: () => v
               titulo="Por ese método entró menos de lo que se quiere devolver."
             />
           ) : null}
-          <Button
-            type="button"
-            size="lg"
-            disabled={ocupado || total === 0n || malas || total > disponibleDelMetodo}
-            cargando={ocupado}
-            onClick={() => {
-              void devolver();
-            }}
-          >
-            Devolver
-          </Button>
+          {firmando ? (
+            <div className="flex flex-col gap-(--espacio-2)" data-firma-de-devolucion="">
+              <p className="text-sm font-medium">
+                ¿Quién autoriza la devolución? Elige tu usuario y teclea tu PIN.
+              </p>
+              <PinDeSupervisor
+                para="devolucion"
+                ordenId={venta.ordenId}
+                idDelCampo="devolucion-pin"
+                alAutorizar={(autorizada) => {
+                  void devolver(autorizada.token);
+                }}
+              />
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => {
+                  setFirmando(false);
+                }}
+              >
+                No devolver
+              </Button>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              size="lg"
+              disabled={ocupado || total === 0n || malas || total > disponibleDelMetodo}
+              cargando={ocupado}
+              onClick={pedirFirma}
+            >
+              Devolver
+            </Button>
+          )}
         </div>
       )}
 

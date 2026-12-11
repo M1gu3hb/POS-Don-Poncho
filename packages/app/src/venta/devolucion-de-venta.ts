@@ -61,7 +61,7 @@ import { cantidadAConsumir } from './presentacion.ts';
  * descuento fantasma.
  */
 
-const QUIEN_DEVUELVE = ['gerente', 'administrador', 'dueno'] as const;
+export const QUIEN_DEVUELVE = ['gerente', 'administrador', 'dueno'] as const;
 
 const DEVOLVIBLES = ['pagada', 'parcialmente_reembolsada'] as const;
 

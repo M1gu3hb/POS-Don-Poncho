@@ -51,7 +51,9 @@ export type ParaQueSeAutoriza =
   | 'cajon'
   | 'ver_pin'
   // DP-26 · El corte de una caja que se quedó abierta de otro día SIN contar el efectivo.
-  | 'corte_sin_conteo';
+  | 'corte_sin_conteo'
+  // DP-31 · Devolver dinero de una venta cobrada: quien la hace teclea su usuario y su PIN.
+  | 'devolucion';
 
 export interface PeticionDeSupervisor {
   readonly organizacionId: string;
@@ -135,7 +137,8 @@ function esCarga(valor: unknown): valor is CargaDeAutorizacion {
       v['para'] === 'retiro' ||
       v['para'] === 'cajon' ||
       v['para'] === 'ver_pin' ||
-      v['para'] === 'corte_sin_conteo') &&
+      v['para'] === 'corte_sin_conteo' ||
+      v['para'] === 'devolucion') &&
     (v['monto'] === undefined || typeof v['monto'] === 'string')
   );
 }
@@ -220,12 +223,14 @@ export async function autorizarConPin(
   // esconder un faltante—: quien ya es de mando también teclea su PIN.
   // DP-25 · Y para VER UN PIN: el dueño teclea el suyo (nadie más puede verlo).
   // DP-26 · Y para el CORTE SIN CONTEO: el gerente que lo hace teclea el suyo; la cajera, el de él.
+  // DP-31 · Y para DEVOLVER: la sesión de la caja puede ser del dueño, y quien devuelve lo firma.
   const seTecleaElSuyo =
     peticion.para === 'descuento' ||
     peticion.para === 'cancelacion' ||
     peticion.para === 'cajon' ||
     peticion.para === 'ver_pin' ||
-    peticion.para === 'corte_sin_conteo';
+    peticion.para === 'corte_sin_conteo' ||
+    peticion.para === 'devolucion';
   if (peticion.empleoId === peticion.solicitaEmpleoId && !seTecleaElSuyo) {
     return { ok: false, motivo: 'uno_mismo' };
   }

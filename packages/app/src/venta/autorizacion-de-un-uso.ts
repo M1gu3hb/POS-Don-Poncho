@@ -44,6 +44,8 @@ export const COMANDOS_QUE_GASTAN_AUTORIZACION = [
   'identidad.ver_pin',
   // DP-26 · El corte SIN conteo de una caja de otro día (`para: 'corte_sin_conteo'`).
   'caja.cerrar',
+  // DP-31 · Devolver dinero de una venta cobrada (`para: 'devolucion'`): un PIN, una devolución.
+  'venta.devolver_venta',
 ] as const;
 
 /** La ventana se mide desde que se firmó, con holgura por el reloj de cada lado. */

@@ -35,6 +35,7 @@ export {
   type ResultadoDevolucionDeVenta,
   type VentaParaDevolver,
 } from './devolucion-de-venta.ts';
+export { devolverVentaConPin, entradaDevolverVentaConPin } from './devolucion-con-pin.ts';
 export {
   descuentoAutorizadoComando,
   entradaDescuentoAutorizado,

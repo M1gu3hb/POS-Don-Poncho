@@ -259,6 +259,7 @@ export const sentarEspera = definirComando<
         mesaId: mesa.id,
         ordenId,
         empleoId,
+        atiendeId: empleoId,
         estadoAnterior: mesa.estado,
         ahora: ctx.ahora,
         tomarLaAtencion: mesa.empleadoAtiendeId === null,
