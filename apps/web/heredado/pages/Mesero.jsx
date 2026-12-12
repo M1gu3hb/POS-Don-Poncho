@@ -1563,6 +1563,8 @@ function Mesero() {
       <BarcodeScanner
         open={escaneandoQr}
         title="Escanear el QR de la mesa"
+        // DP-32: cada apertura deja cómo acabó (leyó, falló la cámara, se cerró sin leer).
+        pantalla="mesero"
         // DP-14.6: un código que no es de una mesa no cierra el escáner (en modo continuo sólo se
         // cierra cuando es una mesa; el mismo código no se repite por 1.5 s).
         continuous
@@ -1581,7 +1583,8 @@ function Mesero() {
           const qr = tokenDelQrEscaneado(String(codigo || ''));
           if (qr === null) {
             toast.error('Ese código no es el QR de una mesa.', { id: 'codigo-que-no-es-mesa' });
-            return;
+            // DP-32: «no es para mí» — el escáner lo cuenta como rechazado, no como leído.
+            return false;
           }
           cerrarElEscaner();
           setPortalDeMesa({ qr });
