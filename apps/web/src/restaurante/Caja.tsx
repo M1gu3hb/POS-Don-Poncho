@@ -36,6 +36,7 @@ import { centavosDe } from '~/cliente/dinero-del-puente';
 import { useVocabulario } from '~/cliente/vocabulario';
 
 import { AvisoDeCortePendiente } from '~/caja/AvisoDeCortePendiente';
+import { AvisoDelCorteDelDia } from '~/caja/AvisoDelCorteDelDia';
 import { leerPendienteDeCorte, type PendienteDeCorte } from '~/caja/corte-pendiente.ts';
 
 import { MovimientosDeCaja } from './MovimientosDeCaja';
@@ -115,6 +116,10 @@ export interface ResumenDeTurno {
   readonly puedoAbrir?: boolean;
   /** DP-26 · La caja de un día de trabajo anterior que falta cortar; el servidor no deja cobrar. */
   readonly pendienteDeCorte?: PendienteDeCorte | null;
+  /** DP-33 · Cuándo se abrió la caja de aquí (ISO); `null` sin caja. Lo da `caja.estado`. */
+  readonly abiertaEn?: string | null;
+  /** DP-33 · «HH:MM» en que cambia el día de trabajo, para el aviso del corte de hoy. */
+  readonly horaCambioDeDia?: string;
 }
 
 /** La caja abierta en otra terminal, como la describe `caja.estado`. */
@@ -862,6 +867,19 @@ export function Caja({ filasIniciales, turnoInicial, onCobrar }: CajaProps) {
       </header>
 
       {avisoDeCorte}
+      {/* DP-33 · DP-31 hizo este aviso y ninguna pantalla lo pintaba. */}
+      <AvisoDelCorteDelDia
+        abiertaEn={turno.abiertaEn}
+        pendienteDeOtroDia={pendienteDeCorte !== null}
+        valores={
+          turno.horaCambioDeDia === undefined ? null : { hora_cambio_de_dia: turno.horaCambioDeDia }
+        }
+        alHacerElCorte={() => {
+          // Recarga completa a propósito, como el de DP-26: el corte relee la caja desde cero.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          window.location.assign('/restaurante/cierre-diario-y-arqueo');
+        }}
+      />
       {error === null ? null : (
         <Aviso tono="peligro" titulo={error}>
           La lista quedó congelada con el último dato conocido.

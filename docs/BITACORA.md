@@ -1718,3 +1718,20 @@ y la dueña a veces abre la mesa que el mesero olvidó abrir.
   pone rojas sus pruebas.
 - NO comprobado: el build ni las pantallas en un aparato real; sólo tipos, lint, unitarias (7,724) e
   integración (1,279) contra Postgres 16 local (CI usa 17.6).
+
+## DP-33 · El aviso del corte de hoy, montado en la Caja (12-12-2026)
+
+DP-31 hizo `AvisoDelCorteDelDia` con su regla y sus pruebas, pero ninguna pantalla lo pintaba: el
+12-12 la caja del domingo 6 seguía sin corte y el aviso nunca había salido.
+
+- **Montado:** `restaurante/Caja.tsx` (la pantalla de inicio del cajero, a la que vuelve tras cada
+  cobro) lo pinta con la caja abierta, junto al de DP-26. Lee `abiertaEn` y `horaCambioDeDia` de
+  `caja.estado`, que ya los devolvía. Hora del aviso: 17:00 por omisión. Don Poncho cobra lo último
+  entre 17:20 y 18:30 los sábados y domingos, así que avisa una hora antes.
+- **Contrato:** `caja/avisos-montados.contrato.test.ts`: cada `Aviso…` de `caja/` lo importa y lo pinta
+  otro archivo, y la Caja le pasa SU caja y lo apaga si la caja es de otro día. Mutación: quitar el
+  montaje, pasar `abiertaEn={null}` o `pendienteDeOtroDia={false}` lo pone rojo.
+- Pendiente aparte: `aviso_corte_hora` no lo lee ninguna pantalla todavía (sólo la omisión), y
+  `ConteoPorDenominacion.tsx` tampoco lo monta nadie.
+- Comprobado: tipos de `apps/web`, lint, formato, unitarias (7,744), `verify:pruebas` y `verify:rastro`.
+  El build y la pantalla, en la preview de Vercel.
