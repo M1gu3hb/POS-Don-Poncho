@@ -9,6 +9,17 @@ import { normalizeBarcode, isLikelyValidBarcode, isSuspiciousBarcode } from '@/u
 import ScanFeedbackOverlay from './ScanFeedbackOverlay';
 import ScannerMiniCart from './ScannerMiniCart';
 import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
+import { idAlAzar } from '~/cliente/id-al-azar';
+import {
+  abrirBitacora,
+  anotarFallo,
+  anotarLectura,
+  anotarManual,
+  anotarMotor,
+  cerrarBitacora,
+  esPantallaConEscaner,
+  falloDeLaCamara,
+} from '~/escaner/bitacora-del-escaner';
 
 /**
  * BarcodeScanner — modal reutilizable con lectura ESTABLE.
@@ -38,6 +49,10 @@ import { puedeEnfocarAlAbrir } from '@morphiqpos/ui/foco-al-abrir';
  *  - miniCart? { items, total, sym, recentScans, mode } | null
  *  - onViewCart?
  *  - onFinish?
+ *  - pantalla? ('mesero' | 'cobro') — DP-32: con ella, cada apertura deja en el servidor cómo acabó
+ *    (leyó, falló la cámara y por qué, o se cerró sin leer). Sin ella no se manda nada.
+ *    `onDetected` puede contestar `false` para decir «ese código no es para mí» (se cuenta como
+ *    rechazado, no como leído).
  */
 export default function BarcodeScanner({
   open,
@@ -57,6 +72,7 @@ export default function BarcodeScanner({
   // barras» se pinta esto —el mesero elige la mesa de una lista; su token no es un número—.
   respaldo = null,
   etiquetaDelRespaldo = 'Ingresar manual',
+  pantalla = null,
 }) {
   const videoRef = useRef(null);
   const streamRef = useRef(null);
@@ -67,6 +83,8 @@ export default function BarcodeScanner({
   // llegue tarde de una sesión vieja —un `getUserMedia` que resolvió después de cerrar, un cuadro
   // del ciclo— se apaga o se descarta en vez de dejar la cámara prendida o el ciclo corriendo.
   const sesionRef = useRef(0);
+  // DP-32: la cuenta de esta apertura (motor, lecturas, fallo de la cámara). Se manda al cerrar.
+  const bitacoraRef = useRef(null);
 
   // Estabilidad
   const stableRef = useRef({ code: '', count: 0 });
@@ -88,6 +106,22 @@ export default function BarcodeScanner({
   const [stableCount, setStableCount] = useState(0);
   const [pendingCode, setPendingCode] = useState(null);
 
+  // DP-32: cada apertura abre su bitácora; al cerrar (o al salir de la pantalla) se manda una vez.
+  // Va ANTES de detectar el motor para que el motor quede anotado en ella.
+  useEffect(() => {
+    if (!open || !esPantallaConEscaner(pantalla)) return undefined;
+    bitacoraRef.current = abrirBitacora(pantalla, Date.now(), idAlAzar());
+    return () => {
+      cerrarBitacora(bitacoraRef.current, Date.now());
+      bitacoraRef.current = null;
+    };
+  }, [open, pantalla]);
+
+  // DP-32: pasar a lo manual (o a «Elegir la mesa») queda anotado.
+  useEffect(() => {
+    if (open && manualMode) anotarManual(bitacoraRef.current);
+  }, [open, manualMode]);
+
   // Detectar motor disponible al abrir
   useEffect(() => {
     if (!open) return;
@@ -100,6 +134,7 @@ export default function BarcodeScanner({
         });
         engineRef.current = 'native';
         setEngine('native');
+        anotarMotor(bitacoraRef.current, 'native');
         return;
       } catch { /* fallthrough */ }
     }
@@ -107,11 +142,13 @@ export default function BarcodeScanner({
     if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
       engineRef.current = 'zxing';
       setEngine('zxing');
+      anotarMotor(bitacoraRef.current, 'zxing');
       return;
     }
 
     engineRef.current = 'none';
     setEngine('none');
+    anotarMotor(bitacoraRef.current, 'none');
     setManualMode(true);
   }, [open]);
 
@@ -193,7 +230,7 @@ export default function BarcodeScanner({
     // Vibración táctil suave si está disponible (móvil)
     try { if (navigator.vibrate) navigator.vibrate(60); } catch { /* noop */ }
 
-    onDetected(normalized);
+    anotarLectura(bitacoraRef.current, onDetected(normalized));
 
     if (!continuous) {
       stopCamera();
@@ -281,6 +318,7 @@ export default function BarcodeScanner({
 
   const handleCameraError = (err) => {
     console.error('Cámara error:', err);
+    anotarFallo(bitacoraRef.current, falloDeLaCamara(err));
     if (err?.name === 'NotAllowedError') {
       setError('Permiso de cámara denegado. Habilítalo en los ajustes del navegador.');
     } else if (err?.name === 'NotFoundError') {
@@ -338,7 +376,7 @@ export default function BarcodeScanner({
     }
     setManualValue('');
     // Siempre disparar onDetected — el padre maneja lo que sigue
-    onDetected(code);
+    anotarLectura(bitacoraRef.current, onDetected(code));
     if (!continuous) onClose();
   };
 

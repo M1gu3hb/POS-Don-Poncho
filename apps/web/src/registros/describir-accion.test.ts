@@ -310,3 +310,37 @@ describe('DP-21 · lo que cambió el cierre antes de instalar, en palabras', () 
     ).toBe('QUITÓ el bloqueo de la operación real');
   });
 });
+
+describe('DP-32 · el escáner en palabras', () => {
+  const base = { motor: 'nativo', leidos: 0, rechazados: 0, manual: false, duracionMs: 4000 };
+  it('el fallo dice dónde y por qué, y que se siguió a mano', () => {
+    expect(
+      describirAccion('escaner.registrar_sesion', {
+        ...base,
+        pantalla: 'mesero',
+        resultado: 'fallo',
+        codigo: 'PERMISO_NEGADO',
+      }),
+    ).toMatch(/^No arrancó la cámara en el escáner de mesas \(.+\)/);
+  });
+  it('la lectura y la sesión sin lectura se distinguen', () => {
+    expect(
+      describirAccion('escaner.registrar_sesion', {
+        ...base,
+        pantalla: 'cobro',
+        resultado: 'leyo',
+        leidos: 1,
+      }),
+    ).toMatch(/^Usó el escáner del cobro/);
+    expect(
+      describirAccion('escaner.registrar_sesion', {
+        ...base,
+        pantalla: 'mesero',
+        resultado: 'cancelado',
+      }),
+    ).toMatch(/^Abrió el escáner de mesas/);
+  });
+  it('sin payload no se cae', () => {
+    expect(describirAccion('escaner.registrar_sesion', null).length).toBeGreaterThan(5);
+  });
+});

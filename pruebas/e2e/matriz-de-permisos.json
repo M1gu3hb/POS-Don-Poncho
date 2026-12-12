@@ -386,6 +386,13 @@
       "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
     },
     {
+      "ruta": "/api/escaner/registrar-sesion",
+      "comando": "escaner.registrar_sesion",
+      "escribe": true,
+      "roles": ["administrador", "cajero", "dueno", "gerente", "mesero"],
+      "paquetes": ["cafeteria", "estetica", "ferreteria", "restaurante", "tienda"]
+    },
+    {
       "ruta": "/api/gastos/cajon-para-pagar",
       "comando": "gastos.cajon_para_pagar",
       "escribe": false,

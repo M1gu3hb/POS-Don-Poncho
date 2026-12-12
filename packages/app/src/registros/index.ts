@@ -32,3 +32,13 @@ export {
   type Impresiones,
   type RenglonDeImpresiones,
 } from './impresiones.ts';
+export {
+  DURACION_MAXIMA_MS,
+  FALLOS_DEL_ESCANER,
+  MOTORES_DEL_ESCANER,
+  PANTALLAS_CON_ESCANER,
+  REGISTRAR_SESION_DEL_ESCANER,
+  RESULTADOS_DEL_ESCANER,
+  entradaSesionDelEscaner,
+  registrarSesionDelEscaner,
+} from './escaner.ts';

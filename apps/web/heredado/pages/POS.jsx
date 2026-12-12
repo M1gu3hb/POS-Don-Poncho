@@ -353,12 +353,20 @@ export default function POS() {
    * delante, para que quien está en la caja pueda teclearlo o darlo de alta,
    * en vez de un «no encontrado» a secas que no dice cuál.
    */
+  const productoDelCodigo = (codigo) => {
+    const limpio = String(codigo ?? '').trim();
+    if (!limpio) return null;
+    return (
+      (Array.isArray(productos) ? productos : []).find(
+        (p) => String(p?.codigo_barras ?? '').trim() === limpio,
+      ) ?? null
+    );
+  };
+
   const handleCodigoEscaneado = async (codigo) => {
     const limpio = String(codigo ?? '').trim();
     if (!limpio) return;
-    const producto = (Array.isArray(productos) ? productos : []).find(
-      (p) => String(p?.codigo_barras ?? '').trim() === limpio,
-    );
+    const producto = productoDelCodigo(limpio);
     if (!producto) {
       toast.error(`Código ${limpio} no está en el catálogo`);
       return;
@@ -777,7 +785,13 @@ export default function POS() {
         <BarcodeScanner
           open={escanerAbierto}
           onClose={cerrarElEscaner}
-          onDetected={handleCodigoEscaneado}
+          // DP-32: cada apertura deja cómo acabó. Un código que no está en el catálogo se cuenta
+          // como rechazado (`false`), no como leído; la venta sigue igual que antes.
+          pantalla="cobro"
+          onDetected={(codigo) => {
+            void handleCodigoEscaneado(codigo);
+            return productoDelCodigo(codigo) === null ? false : undefined;
+          }}
           continuous
           miniCart={cart}
           onViewCart={() => {

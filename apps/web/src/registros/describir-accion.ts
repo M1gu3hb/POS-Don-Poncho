@@ -130,6 +130,15 @@ function nombresDeCajas(lista: unknown, laOtra: unknown): string {
   }).join(', ');
 }
 
+/** DP-32 · Por qué no arrancó la cámara, en palabras. */
+const FALLOS_DE_CAMARA: Readonly<Record<string, string>> = {
+  PERMISO_NEGADO: 'permiso de cámara negado',
+  SIN_CAMARA: 'no hay cámara',
+  CAMARA_OCUPADA: 'la cámara la usa otra app',
+  NO_SOPORTADO: 'el navegador no escanea',
+  DESCONOCIDO: 'error desconocido',
+};
+
 const DESCRIPCIONES: Readonly<
   Record<string, (p: Payload, folios: ConFolios | null | undefined) => string>
 > = {
@@ -217,6 +226,19 @@ const DESCRIPCIONES: Readonly<
     if (p['resultado'] === 'fallo')
       return `No salió en la impresora: ${titulo}${texto(p['codigo']) ? ` (${texto(p['codigo'])})` : ''}`;
     return `Abrió la impresión del navegador: ${titulo} (sin confirmar)`;
+  },
+  'escaner.registrar_sesion': (p) => {
+    const donde = p['pantalla'] === 'cobro' ? 'el escáner del cobro' : 'el escáner de mesas';
+    const rechazados = typeof p['rechazados'] === 'number' ? p['rechazados'] : 0;
+    const conRechazos =
+      rechazados > 0
+        ? ` (${rechazados} ${rechazados === 1 ? 'código no servía' : 'códigos no servían'})`
+        : '';
+    const aMano = p['manual'] === true ? ', y siguió a mano' : '';
+    if (p['resultado'] === 'fallo')
+      return `No arrancó la cámara en ${donde}${texto(p['codigo']) ? ` (${FALLOS_DE_CAMARA[texto(p['codigo'])] ?? texto(p['codigo'])})` : ''}${aMano}`;
+    if (p['resultado'] === 'leyo') return `Usó ${donde} y leyó${conRechazos}`;
+    return `Abrió ${donde} y lo cerró sin leer${conRechazos}${aMano}`;
   },
   'catalogo.marcar_agotado': (p) =>
     p['agotado'] === true

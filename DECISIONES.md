@@ -4734,3 +4734,31 @@ administración; el mesero nunca se dormía) y que el negocio lo encienda por su
   apagado aunque hubiera un «encendido» de antes.
 
 **Para el maestro.** Decidir por negocio si la espera viene encendida; en terminales modestas, apagada.
+
+## DP-D241 · DP-32 · El escáner deja registro de cada vez que se abre · 12-12-2026
+
+**Contexto.** Miguel quiere que el informe diario de sus clientes vea las fallas de impresión y de
+escáner. La impresión ya deja cómo acabó cada papel desde DP-30 (`impresion.registrar_resultado`). El
+escáner no dejaba nada: el «Escanear QR» del mesero (el que usa Don Poncho, con el portal QR prendido) y
+el lector del cobro sólo escribían a la consola del navegador o enseñaban un aviso.
+
+**Decisión.**
+- **Un registro por cada vez que se abre el escáner**, no uno por código: `escaner.registrar_sesion`
+  (`packages/app/src/registros/escaner.ts`) a la auditoría, igual que DP-30. Sin migración: la tabla
+  `auditoria` ya existe y el comando sólo inserta.
+- **Lo que se guarda:** pantalla (`mesero` | `cobro`), motor (`nativo` | `zxing` | `ninguno`), resultado
+  (`leyo` | `fallo` | `cancelado`), el motivo del fallo de la cámara (`PERMISO_NEGADO`, `SIN_CAMARA`,
+  `CAMARA_OCUPADA`, `NO_SOPORTADO`, `DESCONOCIDO`), cuántos códigos sirvieron y cuántos no, si se tecleó a
+  mano y cuánto duró abierto.
+- **Nunca lo que se leyó.** El QR de una mesa es la llave de su portal; un código de barras no le dice
+  nada al informe. La entrada es `strictObject`: un campo de más se rechaza.
+- **La cuenta vive aparte** (`apps/web/src/escaner/bitacora-del-escaner.ts`, TypeScript puro y probado);
+  `BarcodeScanner.jsx` sólo la llama donde pasan las cosas. Sólo registran las pantallas que pasan
+  `pantalla`; las demás no cambian.
+- **Una pantalla contesta `false`** cuando el código no le sirve (el QR que no es de una mesa, el código
+  que no está en el catálogo): así «leyó» quiere decir que sí sirvió.
+- **Si el registro falla, no se nota.** Se manda al cerrar el escáner con su clave de idempotencia; un
+  error de red queda en la consola y el mesero sigue.
+
+**Para el maestro.** Una tabla de eventos del aparato (impresión, escáner, corte) en vez de la
+auditoría, con estos mismos campos y la misma regla de no guardar lo leído.
