@@ -3379,6 +3379,11 @@
         "+ clase:items-center",
         "+ texto:La de la caja abierta"
       ]
+    },
+    {
+      "archivo": "apps/web/heredado/components/common/Sidebar.jsx",
+      "porque": "DP-34: el menú suma «Aprende el POS» (/aprende, sólo dueño, gerente y administrador) con el icono GraduationCap. El texto del enlace sale de NAV_ITEMS en permissions.js; nada más del menú cambia.",
+      "testigos": ["+ icono:GraduationCap"]
     }
   ]
 }

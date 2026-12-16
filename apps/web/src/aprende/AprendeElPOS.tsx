@@ -1,5 +1,7 @@
 'use client';
 
+import { Button } from '@morphiqpos/ui/primitivas/button';
+import { Aviso, EsqueletoDeLista, Superficie, Vacio } from '@morphiqpos/ui/sistema';
 import { CheckCircle2, GraduationCap, PlayCircle } from 'lucide-react';
 import { useMemo, useRef, useState, useSyncExternalStore } from 'react';
 
@@ -43,21 +45,25 @@ function leerCrudo(): string | null {
 }
 
 export function AprendeElPOS() {
-  const { posUser } = usePOSAuth() as { posUser: { rol?: string } | null };
+  const { posUser, isLoading } = usePOSAuth() as {
+    posUser: { rol?: string } | null;
+    isLoading: boolean;
+  };
   const [actual, setActual] = useState<VideoDeAprende | null>(null);
   const crudo = useSyncExternalStore(suscribirVistos, leerCrudo, () => null);
   const vistos = useMemo(() => leerVistos(crudo), [crudo]);
   const reproductor = useRef<HTMLDivElement>(null);
+  const [fallo, setFallo] = useState<number | null>(null);
+
+  if (isLoading) return <EsqueletoDeLista filas={4} />;
 
   if (posUser?.rol !== 'administrador') {
     return (
-      <div className="py-(--espacio-12) text-center text-sm text-texto-sutil">
-        <GraduationCap
-          className="mx-auto mb-2 size-[calc(var(--altura-control)*1.1)] opacity-40"
-          aria-hidden
-        />
-        <p>«Aprende el POS» es para el dueño y el gerente.</p>
-      </div>
+      <Vacio
+        icono={<GraduationCap />}
+        titulo="«Aprende el POS» es para el dueño y el gerente."
+        explicacion="Pídele a quien dirige el restaurante que lo abra con su cuenta."
+      />
     );
   }
 
@@ -96,9 +102,11 @@ export function AprendeElPOS() {
 
       <div ref={reproductor} className="scroll-mt-(--espacio-4)">
         {actual !== null ? (
-          <section
+          <Superficie
+            como="section"
+            relleno={0}
             aria-label={`Video ${String(actual.numero)}: ${actual.titulo}`}
-            className="mb-(--espacio-6) overflow-hidden rounded-xl border border-borde bg-superficie"
+            className="mb-(--espacio-6) overflow-hidden"
           >
             <video
               key={actual.archivo}
@@ -112,7 +120,16 @@ export function AprendeElPOS() {
               onEnded={() => {
                 marcarVisto(actual.numero);
               }}
+              onError={() => {
+                setFallo(actual.numero);
+              }}
             />
+            {fallo === actual.numero && (
+              <Aviso
+                tono="peligro"
+                titulo="No se pudo cargar el video. Revisa el internet y vuelve a tocarlo."
+              />
+            )}
             <div className="flex flex-col gap-(--espacio-3) p-(--espacio-4) sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-lg font-semibold text-texto">
@@ -122,38 +139,42 @@ export function AprendeElPOS() {
               </div>
               <div className="flex shrink-0 flex-wrap gap-2">
                 {!vistos.has(actual.numero) && (
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
                     onClick={() => {
                       marcarVisto(actual.numero);
                     }}
-                    className="min-h-[max(2.75rem,var(--altura-control))] rounded-md border border-borde bg-fondo px-(--espacio-4) text-sm font-medium"
+                    className="min-h-[max(2.75rem,var(--altura-control))]"
                   >
                     Ya lo vi
-                  </button>
+                  </Button>
                 )}
                 {siguiente !== undefined && (
-                  <button
+                  <Button
                     type="button"
                     onClick={() => {
                       abrir(siguiente);
                     }}
-                    className="min-h-[max(2.75rem,var(--altura-control))] rounded-md bg-primario px-(--espacio-4) text-sm font-medium text-primario-texto"
+                    className="min-h-[max(2.75rem,var(--altura-control))]"
                   >
                     Siguiente: {siguiente.titulo}
-                  </button>
+                  </Button>
                 )}
               </div>
             </div>
-          </section>
+          </Superficie>
         ) : (
           pendiente !== undefined && (
-            <button
+            <Superficie
+              como="button"
               type="button"
+              interactiva
+              activa
               onClick={() => {
                 abrir(pendiente);
               }}
-              className="mb-(--espacio-6) flex min-h-[max(2.75rem,var(--altura-control))] w-full items-center gap-(--espacio-3) rounded-xl border border-primario/40 bg-primario/10 p-(--espacio-4) text-left"
+              className="mb-(--espacio-6) flex min-h-[max(2.75rem,var(--altura-control))] w-full items-center gap-(--espacio-3) text-left"
             >
               <PlayCircle
                 className="size-[calc(var(--altura-control)*0.9)] shrink-0 text-primario"
@@ -167,7 +188,7 @@ export function AprendeElPOS() {
                   {String(pendiente.numero)}. {pendiente.titulo}
                 </span>
               </span>
-            </button>
+            </Superficie>
           )
         )}
       </div>
@@ -181,13 +202,17 @@ export function AprendeElPOS() {
           const enPantalla = actual?.numero === video.numero;
           return (
             <li key={video.archivo}>
-              <button
+              <Superficie
+                como="button"
                 type="button"
+                interactiva
+                activa={enPantalla}
+                relleno={0}
                 onClick={() => {
                   abrir(video);
                 }}
                 aria-current={enPantalla ? 'true' : undefined}
-                className={`flex h-full w-full flex-col overflow-hidden rounded-xl border bg-superficie text-left transition-shadow hover:shadow-2 focus-visible:ring-[3px] focus-visible:ring-anillo/60 focus-visible:outline-none ${enPantalla ? 'border-primario' : 'border-borde'}`}
+                className="flex h-full w-full flex-col overflow-hidden text-left"
               >
                 <span className="relative block aspect-video w-full bg-fondo-sutil">
                   {/* Portada estática de 640 px: next/image no aporta nada y pasaría por su optimizador. */}
@@ -219,7 +244,7 @@ export function AprendeElPOS() {
                   <span className="font-semibold text-texto">{video.titulo}</span>
                   <span className="text-sm text-texto-sutil">{video.porque}</span>
                 </span>
-              </button>
+              </Superficie>
             </li>
           );
         })}
