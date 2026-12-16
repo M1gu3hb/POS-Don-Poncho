@@ -19,6 +19,7 @@ const ROUTE_TITLES = {
   '/ventas': `Ventas | ${BRAND}`,
   '/caja': `Caja | ${BRAND}`,
   '/registros': `Registros | ${BRAND}`,
+  '/aprende': `Aprende el POS | ${BRAND}`,
   '/configuracion': `Configuración | ${BRAND}`,
 };
 

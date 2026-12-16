@@ -36,6 +36,8 @@ export const PERMISSIONS = {
   ver_configuracion: [ROLES.ADMIN],
   ver_registros: [ROLES.ADMIN],
   ver_portal_qr: [ROLES.ADMIN],
+  // «Aprende el POS»: los videos para quien dirige (dueño, gerente y administrador comparten ADMIN).
+  ver_aprende: [ROLES.ADMIN],
   ver_costos: [ROLES.ADMIN],
   hacer_descuentos: [ROLES.ADMIN],
   cancelar_ventas: [ROLES.ADMIN],
@@ -97,6 +99,7 @@ export const NAV_ITEMS = [
   { label: 'Compras', path: '/compras', icon: 'ShoppingBag', permission: 'ver_compras' },
   { label: 'Registros', path: '/registros', icon: 'FileText', permission: 'ver_registros' },
   { label: 'Portal QR', path: '/portal-qr', icon: 'QrCode', permission: 'ver_portal_qr' },
+  { label: 'Aprende el POS', path: '/aprende', icon: 'GraduationCap', permission: 'ver_aprende' },
   {
     label: 'Configuración',
     path: '/configuracion',
