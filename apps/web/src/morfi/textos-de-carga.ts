@@ -14,6 +14,7 @@ const TEXTOS: Readonly<Record<string, string>> = {
   '/productos': 'Cargando los platillos',
   '/registros': 'Cargando los registros',
   '/portal-qr': 'Cargando el portal QR',
+  '/aprende': 'Cargando los videos',
   '/configuracion': 'Cargando la configuración',
   '/pos': 'Cargando la venta',
   '/restaurante/cierre-diario-y-arqueo': 'Cargando el cierre del día',
