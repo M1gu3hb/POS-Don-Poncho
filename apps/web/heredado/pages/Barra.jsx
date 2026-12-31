@@ -10,6 +10,8 @@ import { toast } from 'sonner';
 import { Coffee, Clock, CheckCircle, Zap } from 'lucide-react';
 import { formatDistanceToNow } from 'date-fns';
 import { es } from 'date-fns/locale';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 const ESTADOS = ['nuevo', 'en_preparacion', 'listo'];
 const ESTADO_LABELS = { nuevo: 'Nuevos', en_preparacion: 'En preparación', listo: 'Listos' };
@@ -23,7 +25,7 @@ export default function Barra() {
     queryKey: ['pedidos_barra'],
     queryFn: () => api.entidades.PedidoPreparacion.filter({ area: 'barra' }),
     initialData: [],
-    refetchInterval: 8000,
+    meta: enVivo(EN_VIVO.tranquilo),
   });
 
   const activos = pedidos.filter((p) => !['entregado', 'cancelado'].includes(p.estado));

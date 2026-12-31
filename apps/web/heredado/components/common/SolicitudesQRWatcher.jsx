@@ -9,6 +9,8 @@ import { canAccessModule } from '@/lib/packageConfig';
 import { TIPO_SOLICITUD_VERBO } from '@/utils/qrUtils';
 import { toast } from 'sonner';
 import { filtrarSolicitudesParaUsuario, cleanupOldSolicitudes } from '@/lib/asignacionMesas';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /**
  * Watcher global de solicitudes QR.
@@ -85,7 +87,7 @@ export default function SolicitudesQRWatcher() {
     queryKey: ['solicitudes_qr_watcher'],
     queryFn: () => api.entidades.SolicitudQR.filter({ estado: 'pendiente' }),
     initialData: [],
-    refetchInterval: 5000,
+    meta: enVivo(EN_VIVO.seguido),
     enabled: watch,
   });
 

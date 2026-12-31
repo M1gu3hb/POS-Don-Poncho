@@ -10,6 +10,7 @@ import { invocarComando } from '~/cliente/api';
 import { negocioParaEntrar } from '~/cliente/entrada';
 
 import { CapaModal } from './CapaModal';
+import { useFrenoDelPin } from './freno-del-pin';
 import { mensajeDelPin } from './mensaje-del-pin';
 import { almacenDeLaEjecucion, marcarPin } from './pin-de-esta-ejecucion';
 
@@ -38,10 +39,13 @@ export function PedirPinAlDespertar({
   const [pin, setPin] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [fallo, setFallo] = useState<string | null>(null);
+  const freno = useFrenoDelPin();
+  const quieto = ocupado || freno.segundos > 0;
 
   async function comprobar(completo: string): Promise<void> {
     setOcupado(true);
     try {
+      await freno.turno();
       await invocarComando('/api/auth/entrar', {
         empleoId,
         pin: completo,
@@ -53,6 +57,7 @@ export function PedirPinAlDespertar({
       alVolver();
     } catch (error: unknown) {
       setPin('');
+      freno.trasElFallo(error);
       setFallo(mensajeDelPin(error));
     } finally {
       setOcupado(false);
@@ -60,7 +65,7 @@ export function PedirPinAlDespertar({
   }
 
   const teclear = (digito: string): void => {
-    if (ocupado) return;
+    if (quieto) return;
     const nuevo = `${pin}${digito}`.slice(0, LARGO_DEL_PIN);
     setPin(nuevo);
     setFallo(null);
@@ -86,7 +91,12 @@ export function PedirPinAlDespertar({
   // los dígitos del teclado físico siguen llegando.
   const alTeclear = (evento: KeyboardEvent): void => {
     // Una tecla mantenida no rellena el PIN, y Ctrl+1 (cambiar de pestaña) no es un dígito.
-    if (evento.repeat || evento.ctrlKey || evento.metaKey || evento.altKey) return;
+    if (evento.repeat) {
+      // Enter mantenido repite el clic del botón enfocado: otro intento por repetición.
+      if (evento.key === 'Enter' || evento.key === ' ') evento.preventDefault();
+      return;
+    }
+    if (evento.ctrlKey || evento.metaKey || evento.altKey) return;
     if (/^\d$/.test(evento.key)) {
       evento.preventDefault();
       teclear(evento.key);
@@ -122,13 +132,18 @@ export function PedirPinAlDespertar({
             {pin.length} de {LARGO_DEL_PIN} dígitos
           </p>
           {fallo === null ? null : <Aviso tono="peligro" titulo={fallo} anuncio="alerta" />}
+          {freno.segundos === 0 ? null : (
+            <p className="text-center text-sm text-texto-sutil">
+              Podrás teclear en {freno.segundos} s
+            </p>
+          )}
           <div data-sonido="tecla" className="grid grid-cols-3 gap-(--espacio-2)">
             {TECLAS.map((digito) => (
               <Button
                 key={digito}
                 variant="outline"
                 size="lg"
-                aria-disabled={ocupado}
+                aria-disabled={quieto}
                 onClick={() => {
                   teclear(digito);
                 }}
@@ -148,7 +163,7 @@ export function PedirPinAlDespertar({
             <Button
               variant="outline"
               size="lg"
-              aria-disabled={ocupado}
+              aria-disabled={quieto}
               onClick={() => {
                 teclear('0');
               }}

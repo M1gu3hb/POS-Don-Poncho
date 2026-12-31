@@ -32,6 +32,8 @@ import { alcanceDeLaCocina, comandasDelAlcance } from '~/restaurante/alcance-de-
 import { conLaCuentaCobrada, sinPlatillosQuitados } from '~/restaurante/platos-de-la-estacion';
 import { crearFilaPorClave, useToquesEnCamino } from '~/restaurante/toques-en-camino';
 import { conLosToquesDePlatillos } from '~/cocina/platillos-del-tablero';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 const ESTADOS = ['nuevo', 'en_preparacion', 'listo'];
 // DP-16 · 2.2: cuántas comandas vivas y cuántas ventas se piden. Una cocina con diez mesas a la
@@ -87,7 +89,7 @@ export default function Cocina() {
       api.entidades.PedidoPreparacion.filter({ estado: ESTADOS }, '-created_date', LIMITE_COMANDAS),
     placeholderData: (prev) => prev,
     staleTime: 1000,
-    refetchInterval: 2000,
+    meta: enVivo(EN_VIVO.cocina),
   });
   const cargandoPedidos = pedidosLoading && !pedidos;
   // DP-7: lo que la cocina ya tocó y el servidor todavía no contesta se pinta ENCIMA de lo
@@ -122,7 +124,7 @@ export default function Cocina() {
     enabled: idsDeVentas.length > 0,
     placeholderData: (prev) => prev,
     staleTime: 5000,
-    refetchInterval: 10000,
+    meta: enVivo(EN_VIVO.tranquilo),
   });
 
   const ventasMap = useMemo(() => {

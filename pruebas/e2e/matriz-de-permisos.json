@@ -1223,6 +1223,10 @@
       "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
     },
     {
+      "ruta": "/api/pulso",
+      "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
+    },
+    {
       "ruta": "/api/reportes/exportar",
       "razon": "no es una ruta de comando (pública, de sesión o de consulta)"
     },

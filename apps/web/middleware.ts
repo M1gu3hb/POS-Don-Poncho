@@ -75,7 +75,11 @@ export function middleware(peticion: NextRequest): NextResponse {
 export const config = {
   // Se excluyen los archivos estaticos: no necesitan CSP ni sesion, y pasarlos
   // por el middleware cuesta latencia en cada icono.
+  //
+  // DP-35: y las dos lecturas que los aparatos repiten todo el día. Contestan JSON, así que ni la
+  // CSP ni la ruta les sirven, y el identificador de correlación lo crea `conSesion` si no viene;
+  // en Vercel, pasar por aquí contaba como otra invocación por cada una.
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif)$).*)',
+    '/((?!api/pulso$|api/datos/consultar$|_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif)$).*)',
   ],
 };

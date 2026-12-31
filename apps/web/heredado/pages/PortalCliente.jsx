@@ -1,5 +1,5 @@
 'use client';
-import React, { useMemo, useState, useEffect } from 'react';
+import React, { useMemo, useRef, useState, useEffect } from 'react';
 import { useParams } from '@/enrutado';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Bell, Sparkles, CheckCircle2, AlertTriangle, Receipt, ShoppingBag } from 'lucide-react';
@@ -36,6 +36,7 @@ import {
 } from '~/portal/carrito-compartido/carrito-de-la-mesa';
 import { useCarritoDeLaMesa } from '~/portal/carrito-compartido/use-carrito-de-la-mesa';
 import { SONDEO_DEL_PORTAL_MS } from '~/portal/sondeo-del-portal';
+import { useTelefonoEnUso } from '~/portal/telefono-en-uso';
 import { MenuDigital } from '~/portal/menu-digital/MenuDigital';
 import { MenuALaCarta } from '~/portal/menu-digital/MenuALaCarta';
 import { productosSegunLaFoto } from '~/portal/menu-digital/menu-digital';
@@ -83,6 +84,14 @@ function PortalCliente() {
   // Cliente de queries para refrescar el portal tras cada comando.
   const queryClient = useQueryClient();
 
+  // DP-35: el teléfono que se quedó quieto dejó de preguntar; al volver a tocarlo se pone al día.
+  const enUso = useTelefonoEnUso();
+  const estabaEnUso = useRef(true);
+  useEffect(() => {
+    if (enUso && !estabaEnUso.current) void queryClient.refetchQueries({ type: 'active' });
+    estabaEnUso.current = enUso;
+  }, [enUso, queryClient]);
+
   // === LA LECTURA PÚBLICA, ÚNICA — cierre de D-14 ===
   // Aquí había CINCO consultas anónimas por el puente, y una era
   // `ConfiguracionNegocio.list()` COMPLETA: entregaba `presentacion_password`
@@ -102,7 +111,8 @@ function PortalCliente() {
     queryKey: ['portal_publico', token],
     queryFn: () => leerPortalPublico(token),
     enabled: !!token,
-    refetchInterval: SONDEO_DEL_PORTAL_MS,
+    // DP-35: un teléfono que nadie toca deja de preguntar; al tocarlo se pone al día.
+    refetchInterval: enUso ? SONDEO_DEL_PORTAL_MS : false,
     refetchOnWindowFocus: true,
     staleTime: 2000,
   });

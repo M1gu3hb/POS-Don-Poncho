@@ -12,6 +12,8 @@ import {
   quitadosVigentes,
   type AvisoDeListo,
 } from './avisos-de-listo.ts';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /**
  * DP-24 · 4.3 · LOS AVISOS DE «LISTO» DE ESTE MESERO, leídos del servidor y recordados en el aparato.
@@ -24,7 +26,6 @@ import {
  */
 
 export const RUTA_AVISOS_DE_LISTO = '/api/restaurante/avisos-de-listo';
-const CADA_CUANTO_SE_LEE = 3_000;
 const MEMORIA = 'mh_avisos_quitados_';
 
 interface Respuesta {
@@ -69,7 +70,7 @@ export function useAvisosDeListo(
     queryKey: ['avisos_de_listo', empleoId],
     queryFn: ({ signal }) => invocarComando<Respuesta>(RUTA_AVISOS_DE_LISTO, {}, { signal }),
     enabled: activo && empleoId !== null,
-    refetchInterval: CADA_CUANTO_SE_LEE,
+    meta: enVivo(EN_VIVO.alMomento),
     staleTime: 1_000,
     placeholderData: (previo) => previo,
   });

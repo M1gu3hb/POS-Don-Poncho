@@ -26,6 +26,8 @@ import { loQueYaSalio, releerLaCuenta, type CuentaViva } from './cancelar-del-me
 import { lineasQueSigueCobrando } from './lineas-vivas.ts';
 import { useRolDeLaSesion } from './rol-de-la-sesion.ts';
 import { useTermino } from '~/cliente/vocabulario';
+import { seguirElPulso } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 import {
   NO_PUDE_COMPROBAR_LA_COCINA,
   SI_NO_PUDE_COMPROBARLA,
@@ -63,8 +65,6 @@ export interface CancelarDelMeseroProps {
 }
 
 type Cuadro = 'lista' | null;
-
-const CADA_CUANTO_SE_RELEE_LA_COCINA = 3_000;
 
 export function CancelarDelMesero({
   ventaId,
@@ -144,12 +144,10 @@ export function CancelarDelMesero({
     const primera = setTimeout(() => {
       void leerLaCocina();
     });
-    const reloj = setInterval(() => {
-      void leerLaCocina();
-    }, CADA_CUANTO_SE_RELEE_LA_COCINA);
+    const dejarDeSeguir = seguirElPulso(leerLaCocina, EN_VIVO.alMomento);
     return () => {
       clearTimeout(primera);
-      clearInterval(reloj);
+      dejarDeSeguir();
     };
   }, [hayCuenta, leerLaCocina]);
 

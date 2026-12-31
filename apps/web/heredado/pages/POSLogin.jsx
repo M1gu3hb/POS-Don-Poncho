@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import LoginBrandColors from '@/components/common/LoginBrandColors';
 import { CreditoDeMorphiq } from '~/marca/CreditoDeMorphiq';
 import { nombreVisibleDelNegocio, nombreVisibleDelSistema } from '~/marca/nombre-visible';
+import { useFrenoDelPin } from '~/espera/freno-del-pin';
 import { sonarAntesDeIrse } from '~/sonidos/gestor';
 
 export default function POSLogin() {
@@ -27,6 +28,10 @@ export default function POSLogin() {
   const { config } = useConfig();
   const navigate = useNavigate();
   const hiddenInputRef = useRef(null);
+  // DP-35: una tecla atorada no puede mandar un intento tras otro.
+  const freno = useFrenoDelPin();
+  const frenado = freno.segundos > 0;
+  const quieto = loading || frenado;
 
   // Cada negocio abre donde le toca: el mapa de mesas en un restaurante, el
   // cobro en una tiendita, la agenda en una estética. Lo decide la plantilla y
@@ -116,6 +121,7 @@ export default function POSLogin() {
     }
     setLoading(true);
     try {
+      await freno.turno();
       await api.auth.entrar({ id: quien.id, pin: pinToUse });
       const entrado = await api.auth.me();
       // DP-11.3: suena la entrada ANTES de cambiar la sesión: al cambiarla, la pantalla ya navega
@@ -131,6 +137,7 @@ export default function POSLogin() {
       entrandoConPin.current = false;
       // El servidor ya decidió qué se puede decir: PIN incorrecto, demasiados
       // intentos, o el bloqueo con sus minutos. Aquí no se reinterpreta.
+      freno.trasElFallo(err);
       toast.error(err?.message || 'PIN incorrecto');
       setPin('');
     } finally {
@@ -144,13 +151,18 @@ export default function POSLogin() {
   }, [pin]);
 
   const handleKey = (key) => {
-    if (loading) return;
+    if (quieto) return;
     if (pin.length < 4) setPin((p) => p + key);
   };
 
   useEffect(() => {
     const onKey = (e) => {
-      if (loading) return;
+      // Una tecla mantenida no es un PIN: ni sus dígitos ni el clic que Enter repite en un botón.
+      if (e.repeat && e.key !== 'Backspace') {
+        if (/^[0-9]$|^Enter$|^ $/.test(e.key)) e.preventDefault();
+        return;
+      }
+      if (quieto) return;
       if (e.key >= '0' && e.key <= '9') {
         e.preventDefault();
         if (pin.length < 4) setPin((p) => p + e.key);
@@ -168,7 +180,7 @@ export default function POSLogin() {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pin, loading, usuarios, selectedUser]);
+  }, [pin, quieto, usuarios, selectedUser]);
 
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', '⌫'];
   const sistema = nombreVisibleDelSistema(config.nombre_sistema);
@@ -215,7 +227,7 @@ export default function POSLogin() {
         autoFocus
         value={pin}
         onChange={(e) => {
-          if (!loading) setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
+          if (!quieto) setPin(e.target.value.replace(/\D/g, '').slice(0, 4));
         }}
         className="sr-only"
         aria-label="PIN"
@@ -290,7 +302,7 @@ export default function POSLogin() {
                 key={idx}
                 onClick={() => setPin((p) => p.slice(0, -1))}
                 aria-label="Borrar un dígito"
-                disabled={loading}
+                disabled={quieto}
                 className="keypad-btn h-14 sm:h-16 rounded-xl bg-lateral-texto/5 border border-lateral-texto/10 text-lateral-texto active:scale-95 transition-all flex items-center justify-center"
               >
                 <Delete className="w-5 h-5" />
@@ -299,7 +311,7 @@ export default function POSLogin() {
               <button
                 key={idx}
                 onClick={() => handleKey(key)}
-                disabled={loading}
+                disabled={quieto}
                 className="keypad-btn h-14 sm:h-16 rounded-xl bg-lateral-texto/5 border border-lateral-texto/10 text-lateral-texto text-xl sm:text-2xl font-heading font-medium active:scale-95 transition-all"
               >
                 {key}
@@ -315,9 +327,15 @@ export default function POSLogin() {
           }
         `}</style>
 
-        <p className="text-center text-lateral-texto/60 text-[11px] mt-4">
-          Selecciona tu nombre e ingresa tu PIN
-        </p>
+        {frenado ? (
+          <p role="status" className="text-center text-lateral-texto/60 text-[11px] mt-4">
+            Demasiados intentos. Podrás teclear en {freno.segundos} s
+          </p>
+        ) : (
+          <p className="text-center text-lateral-texto/60 text-[11px] mt-4">
+            Selecciona tu nombre e ingresa tu PIN
+          </p>
+        )}
 
         {/* El único crédito de la plataforma en todo el sistema (DP-3). */}
         <CreditoDeMorphiq />
@@ -365,6 +383,7 @@ export default function POSLogin() {
                   <button
                     key={u.id}
                     onClick={() => {
+                      if (u.id !== selectedUser?.id) freno.soltar();
                       setSelectedUser(u);
                       setPin('');
                       hiddenInputRef.current?.focus();

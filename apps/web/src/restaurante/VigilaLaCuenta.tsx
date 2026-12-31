@@ -8,6 +8,8 @@ import { useEffect, useRef, type ReactElement } from 'react';
 import { consultarPuente } from '~/cliente/api';
 
 import { avisoDeCuentaCerrada, type AvisoDeCuentaCerrada } from './cuenta-cerrada-por-otro.ts';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /**
  * DP-25 · Parte 3 · 3.5 · VIGILA LA CUENTA QUE EL MESERO TIENE ABIERTA.
@@ -16,8 +18,6 @@ import { avisoDeCuentaCerrada, type AvisoDeCuentaCerrada } from './cuenta-cerrad
  * lo que pasó (y la pantalla regresa al mapa). Lee el estado de la cuenta cada pocos segundos, no
  * el de la mesa: la mesa también cambia al abrirla o pasarla y daba falsas alarmas. No pinta nada.
  */
-
-export const CADA_CUANTO_SE_VIGILA = 4_000;
 
 interface FilaDeCuenta {
   readonly id: string;
@@ -43,7 +43,7 @@ export function VigilaLaCuenta({
       return filas[0]?.estado ?? null;
     },
     enabled: ventaId !== null,
-    refetchInterval: CADA_CUANTO_SE_VIGILA,
+    meta: enVivo(EN_VIVO.alMomento),
     staleTime: 0,
   });
   const yaAviso = useRef<string | null>(null);

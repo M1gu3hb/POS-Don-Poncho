@@ -11,6 +11,8 @@ import { TIPO_SOLICITUD_VERBO } from '@/utils/qrUtils';
 import { sonar } from '~/sonidos/gestor';
 import { usePuesto } from '@/components/configuracion/usePuesto';
 import { esDeMando } from '@/components/configuracion/puestos';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 const ESTADOS_LABEL = {
   pendiente: 'Pendiente',
@@ -114,7 +116,7 @@ export default function SolicitudesQRTab() {
     queryKey: ['solicitudes_qr_admin'],
     queryFn: () => api.entidades.SolicitudQR.list('-created_date', 300),
     initialData: [],
-    refetchInterval: 5000,
+    meta: enVivo(EN_VIVO.seguido),
   });
 
   const filtradas = useMemo(() => {

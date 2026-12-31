@@ -25,8 +25,15 @@ import {
   type ResultadoDelEnvio,
 } from './carrito-de-la-mesa';
 
+import { useTelefonoEnUso } from '~/portal/telefono-en-uso';
+
 /** Cada cuánto mira el teléfono el carrito de su mesa. */
 const SONDEO_MS = 2_500;
+/**
+ * DP-35 · Y si nadie toca el teléfono. No para: este sondeo es también su latido, y el servidor sólo
+ * le guarda el aviso «tu mesero vació el pedido» a quien latió en el último minuto.
+ */
+const SONDEO_QUIETO_MS = 30_000;
 
 export interface CarritoDeLaMesa {
   /** `null` mientras carga, o si el negocio no acepta pedidos desde el teléfono. */
@@ -108,11 +115,12 @@ async function conTelefono<T>(
 export function useCarritoDeLaMesa(token: string, activo: boolean): CarritoDeLaMesa {
   const clienteDeConsultas = useQueryClient();
   const clave = ['carrito_de_la_mesa', token];
+  const enUso = useTelefonoEnUso();
   const consulta = useQuery({
     queryKey: clave,
     queryFn: () => lecturaDelSondeo(token),
     enabled: activo && token !== '',
-    refetchInterval: SONDEO_MS,
+    refetchInterval: enUso ? SONDEO_MS : SONDEO_QUIETO_MS,
     staleTime: SONDEO_MS / 2,
   });
   const rondaVista = useRef<number | null>(null);

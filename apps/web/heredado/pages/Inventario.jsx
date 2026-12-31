@@ -50,6 +50,8 @@ import { usePOSAuth } from '@/lib/POSAuthContext';
 import RegistrarInventarioInicialDialog from '@/components/inventario/RegistrarInventarioInicialDialog';
 import AjustarStockDialog from '@/components/inventario/AjustarStockDialog';
 import IngredienteContenedorDialog from '@/components/inventario/IngredienteContenedorDialog';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /**
  * Formatea un valor de stock para mostrar en lista:
@@ -157,7 +159,7 @@ export default function Inventario() {
     queryKey: ['descuentos_hoy'],
     queryFn: () => api.entidades.DescuentoInventarioVenta.list('-created_date', 1000),
     initialData: [],
-    refetchInterval: 8000,
+    meta: enVivo(EN_VIVO.tranquilo),
   });
 
   const consumoHoyMap = useMemo(() => {

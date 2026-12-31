@@ -23,3 +23,5 @@ export {
   type ClaseDeSesion,
   type PoliticaDeSesion,
 } from './politica.ts';
+
+export { ultimaActividadDelNegocio } from './actividad.ts';

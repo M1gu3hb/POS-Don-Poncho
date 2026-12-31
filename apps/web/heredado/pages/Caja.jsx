@@ -117,6 +117,8 @@ import { propinaDeLaCuenta, propinaParaLaCuenta } from '~/venta/propina-del-cobr
 import { notaSinLasOpciones, renglonesDeLasOpciones } from '~/venta/opciones-del-renglon';
 import { usePropinaAlDia } from '~/venta/use-propina-al-dia';
 import { coincideConElFolio, folioVisible } from '@morphiqpos/domain/venta';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /**
  * Los valores que `venta.cobrar` acepta como metadato de la propina.
@@ -293,7 +295,9 @@ export default function Caja() {
     queryKey: ['ventas_pendientes_caja'],
     queryFn: () => api.entidades.Venta.filter({ estado: 'cuenta_solicitada' }),
     initialData: [],
-    refetchInterval: 2000,
+    // El arreglo vacío no es una lectura: sin esto pasaría por recién leído y la primera esperaría.
+    initialDataUpdatedAt: 0,
+    meta: enVivo(EN_VIVO.alMomento),
     staleTime: 1000,
   });
 

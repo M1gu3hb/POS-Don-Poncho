@@ -3384,6 +3384,16 @@
       "archivo": "apps/web/heredado/components/common/Sidebar.jsx",
       "porque": "DP-34: el menú suma «Aprende el POS» (/aprende, sólo dueño, gerente y administrador) con el icono GraduationCap. El texto del enlace sale de NAV_ITEMS en permissions.js; nada más del menú cambia.",
       "testigos": ["+ icono:GraduationCap"]
+    },
+    {
+      "archivo": "apps/web/heredado/pages/POSLogin.jsx",
+      "porque": "DP-35 (DP-D242): tras un 429 la entrada deja de mandar PIN durante medio minuto y lo dice en el mismo renglón de la instrucción («Demasiados intentos. Podrás teclear en N s»). Sin bloqueo se ve igual que siempre.",
+      "testigos": [
+        "+ clase:text-center",
+        "+ clase:text-[11px]",
+        "+ clase:mt-4",
+        "+ clase:text-lateral-texto/60"
+      ]
     }
   ]
 }

@@ -1,5 +1,8 @@
 import type { ErrorComando, Resultado } from '@morphiqpos/contracts';
 
+import { enLote } from '~/pulso/lote';
+
+import { CABECERA_PETICION_PROPIA } from './cabecera-propia.ts';
 import { crearRegistroDeIntentos } from './claves-de-intento.ts';
 import { idAlAzar } from './id-al-azar.ts';
 
@@ -60,15 +63,7 @@ export interface OpcionesComando {
   readonly signal?: AbortSignal;
 }
 
-/**
- * Cabecera que marca la petición como propia de la aplicación.
- *
- * Un formulario de otro origen no puede ponerla —añadirla dispara el preflight
- * de CORS y el servidor no lo autoriza—, así que su presencia distingue una
- * escritura nuestra de un CSRF por formulario. Es defensa en profundidad junto
- * a la validación de `Origin`, no en lugar de ella.
- */
-export const CABECERA_PETICION_PROPIA = 'x-morphiqpos-request';
+export { CABECERA_PETICION_PROPIA };
 
 /**
  * Invoca un comando del servidor.
@@ -90,17 +85,19 @@ export async function invocarComando<T>(
   // reintento tiene que poder recibir el resultado guardado en vez de repetirlo.
   let respuesta: Response;
   try {
-    respuesta = await fetch(ruta, {
-      method: 'POST',
-      headers: {
-        'content-type': 'application/json',
-        'idempotency-key': clave,
-        [CABECERA_PETICION_PROPIA]: '1',
-      },
-      body: cuerpo,
-      credentials: 'same-origin',
-      ...(opciones.signal === undefined ? {} : { signal: opciones.signal }),
-    });
+    // DP-35: si el pulso está juntando sus lecturas, ésta viaja con ellas.
+    respuesta = await (enLote(ruta, cuerpo, opciones.signal) ??
+      fetch(ruta, {
+        method: 'POST',
+        headers: {
+          'content-type': 'application/json',
+          'idempotency-key': clave,
+          [CABECERA_PETICION_PROPIA]: '1',
+        },
+        body: cuerpo,
+        credentials: 'same-origin',
+        ...(opciones.signal === undefined ? {} : { signal: opciones.signal }),
+      }));
   } catch (fallo) {
     // Abortar lo pidió quien llama —se fue de la pantalla—: se le devuelve tal cual.
     if (opciones.signal?.aborted === true) throw fallo;
@@ -174,17 +171,19 @@ export async function consultarPuente<T>(
   if (opciones.orden !== undefined) cuerpo['orden'] = opciones.orden;
   if (opciones.limite !== undefined) cuerpo['limite'] = opciones.limite;
 
-  const respuesta = await fetch('/api/datos/consultar', {
-    method: 'POST',
-    cache: 'no-store',
-    credentials: 'same-origin',
-    headers: {
-      'content-type': 'application/json',
-      [CABECERA_PETICION_PROPIA]: '1',
-    },
-    body: JSON.stringify(cuerpo),
-    ...(opciones.signal === undefined ? {} : { signal: opciones.signal }),
-  });
+  const escrito = JSON.stringify(cuerpo);
+  const respuesta = await (enLote('/api/datos/consultar', escrito, opciones.signal) ??
+    fetch('/api/datos/consultar', {
+      method: 'POST',
+      cache: 'no-store',
+      credentials: 'same-origin',
+      headers: {
+        'content-type': 'application/json',
+        [CABECERA_PETICION_PROPIA]: '1',
+      },
+      body: escrito,
+      ...(opciones.signal === undefined ? {} : { signal: opciones.signal }),
+    }));
 
   const datos = await leerResultado<unknown>(respuesta);
   // El puente devuelve `{ filas }` en las listas y el arreglo pelado en algunas

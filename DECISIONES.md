@@ -4762,3 +4762,38 @@ el lector del cobro sólo escribían a la consola del navegador o enseñaban un 
 
 **Para el maestro.** Una tabla de eventos del aparato (impresión, escáner, corte) en vez de la
 auditoría, con estos mismos campos y la misma regla de no guardar lo leído.
+
+## DP-D242 · DP-35 · Un pulso por aparato, reposo sin uso y freno del PIN: el gasto de Vercel · 31-12-2026
+
+**Contexto.** El restaurante abre dos días por semana y Vercel cobraba los siete. Cada pantalla traía
+sus propios relojes (de 1.5 a 30 s) y ninguno paraba: la Caja sola pedía unas 5,000 lecturas por hora
+aunque nadie la tocara. Cada lectura pasaba además por el middleware (otra invocación), el pool dejaba
+encendida la función 10 s después de cada una, y una tecla atorada en la entrada mandaba 3.5 PIN por
+segundo.
+
+**Decisión.**
+- **Un solo reloj por aparato** (`apps/web/src/pulso/`). Una consulta se mantiene al día con
+  `meta: enVivo(EN_VIVO.…)` en vez de `refetchInterval`; lo que relee sin React Query usa
+  `seguirElPulso`. Todo lo que toca en un latido viaja en una llamada a `/api/pulso`.
+- **`/api/pulso` no sabe leer nada.** Le entrega cada lectura a su ruta de siempre, con la misma cookie:
+  permisos y recortes los decide el mismo código. Contesta «igual» cuando el texto no cambió.
+- **El ritmo está en un archivo** (`ritmo.ts`): cocina cada 2.5 s, lo demás cada 3 s o más. Tras 10
+  minutos sin toques en el aparato NI registros en el negocio, cada 10 s; tras una hora, cada 20 s.
+  Un toque o un registro nuevo lo regresa a su paso. Nunca deja de preguntar.
+- **La señal es la auditoría**, no el modo espera (viene apagado, DP-28), ni la caja abierta (se cierra
+  al día siguiente), ni un horario fijo. Si no se puede saber, no se descansa.
+- **Si el pulso falla, nadie se entera**: las lecturas salen solas a su ruta, como antes, medio
+  minuto, y mientras tanto ningún aparato descansa.
+- **El PIN**: la tecla mantenida se ignora, entre un fallo y el siguiente envío pasa un segundo y tras un
+  429 la pantalla espera medio minuto y lo dice; elegir otro nombre la libera. Los límites del servidor no cambian.
+- **El portal** tras 10 minutos sin que nadie toque el teléfono deja de bajar el menú y mira el carrito
+  cada 30 s (no para: de ese latido depende el aviso «tu mesero vació el pedido»).
+- **El pool** suelta sus conexiones a los 5 s (antes 10). El middleware ya no corre en `/api/pulso` ni en
+  `/api/datos/consultar`.
+- `sondeos-sueltos.contrato.test.ts` no deja volver a poner un `refetchInterval` suelto.
+
+**Lo que se queda fuera.** Que el portal no baje el menú completo cada 12 s; un límite de PIN por
+aparato (hoy es por red); el teléfono de cocina.
+
+**Para el servidor propio y el maestro.** El pulso no depende de Vercel: ahí se queda igual o se cambia
+por avisos del servidor (SSE) detrás de la misma `meta: enVivo`, sin tocar las pantallas.

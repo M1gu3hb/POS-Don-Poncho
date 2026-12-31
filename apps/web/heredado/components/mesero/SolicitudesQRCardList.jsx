@@ -15,6 +15,8 @@ import { TIPO_SOLICITUD_VERBO } from '@/utils/qrUtils';
 import { filtrarSolicitudesParaUsuario, asignacionActiva } from '@/lib/asignacionMesas';
 import { ROLES } from '@/lib/constants';
 import { sonar } from '~/sonidos/gestor';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 const TIPO_ICON = { ordenar: Bell, cuenta: Receipt, ayuda: HelpCircle };
 const TIPO_COLOR = {
@@ -41,7 +43,7 @@ export default function SolicitudesQRCardList() {
     queryKey: ['solicitudes_qr_mesero'],
     queryFn: () => api.entidades.SolicitudQR.list('-created_date', 100),
     initialData: [],
-    refetchInterval: 5000,
+    meta: enVivo(EN_VIVO.seguido),
     enabled: config?.portal_qr_activo === true,
   });
 
