@@ -5,7 +5,8 @@ import { useSyncExternalStore } from 'react';
  *
  * El portal vuelve a preguntar por la mesa y el carrito mientras se usa. Un teléfono olvidado con
  * la pantalla encendida —o una pestaña abierta en una computadora— no: tras diez minutos sin que
- * nadie lo toque deja de preguntar, y al primer toque se pone al día en ese momento.
+ * nadie lo toque deja de bajar el menú y mira el carrito cada medio minuto; al primer toque se pone
+ * al día en ese momento.
  */
 export const TELEFONO_QUIETO_TRAS_MS = 10 * 60_000;
 

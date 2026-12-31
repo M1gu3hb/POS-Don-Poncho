@@ -16,7 +16,7 @@ const WEB = process.cwd().endsWith('web') ? process.cwd() : join(process.cwd(), 
 
 /** DP-35 · Una tecla atorada mandaba 3.5 intentos de PIN por segundo, sin parar. */
 describe('el freno del PIN', () => {
-  it('tras el bloqueo del servidor espera un minuto; tras un PIN equivocado, un segundo', () => {
+  it('tras el bloqueo del servidor espera medio minuto; tras un PIN equivocado, un segundo', () => {
     expect(pausaTras({ estado: 429 })).toBe(PAUSA_TRAS_BLOQUEO_MS);
     expect(pausaTras({ estado: 401 })).toBe(PAUSA_TRAS_FALLO_MS);
     expect(pausaTras(new Error('sin red'))).toBe(PAUSA_TRAS_FALLO_MS);

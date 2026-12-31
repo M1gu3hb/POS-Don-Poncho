@@ -22,7 +22,7 @@ import {
  * contesta «igual» y aquí se devuelve el guardado.
  *
  * ── Si el pulso falla ──────────────────────────────────────────────────────
- * Si la ruta contesta algo inservible, cada lectura sale sola a su ruta y el pulso se deja descansar
+ * Si la ruta contesta algo inservible, o no contesta en diez segundos, cada lectura sale sola a su ruta y el pulso se deja descansar
  * medio minuto: la operación no depende de él. Si no hay red, se rechaza igual que un `fetch`.
  */
 
@@ -49,14 +49,18 @@ interface Recogida {
 }
 
 export interface ResumenDelLote {
-  /** `nada`: no hubo lecturas que juntar. `falla`: el servidor no contestó o rechazó la sesión. */
-  readonly resultado: 'nada' | 'bien' | 'falla';
+  /**
+   * `nada`: no hubo lecturas que juntar. `falla`: no hay red o se rechazó la sesión. `sin-pulso`: las
+   * lecturas salieron solas a su ruta, y nadie sabe si en el negocio hay actividad.
+   */
+  readonly resultado: 'nada' | 'bien' | 'falla' | 'sin-pulso';
   readonly actividad: string | null;
   /** Alguna lectura trajo algo distinto de lo que este aparato ya tenía. */
   readonly cambio: boolean;
 }
 
 const NADA: ResumenDelLote = { resultado: 'nada', actividad: null, cambio: false };
+const SIN_PULSO: ResumenDelLote = { resultado: 'sin-pulso', actividad: null, cambio: false };
 const FALLA: ResumenDelLote = { resultado: 'falla', actividad: null, cambio: false };
 
 let recogiendo: Map<string, Recogida> | null = null;
@@ -103,7 +107,7 @@ export function enLote(
 export function juntarLecturas(disparar: () => void): Promise<ResumenDelLote> {
   if (Date.now() < apagadoHasta) {
     disparar();
-    return Promise.resolve(NADA);
+    return Promise.resolve(SIN_PULSO);
   }
   const lote = new Map<string, Recogida>();
   recogiendo = lote;
@@ -122,10 +126,10 @@ async function mandar(lote: ReadonlyMap<string, Recogida>): Promise<ResumenDelLo
     corte.abort();
   }, TOPE_DE_ESPERA_MS);
 
-  let respuesta: Response;
-  let contestado: PulsoContestado | null;
+  let estado: number;
+  let texto: string;
   try {
-    respuesta = await fetch(RUTA_DEL_PULSO, {
+    const respuesta = await fetch(RUTA_DEL_PULSO, {
       method: 'POST',
       headers: { 'content-type': 'application/json', [CABECERA_PETICION_PROPIA]: '1' },
       cache: 'no-store',
@@ -139,8 +143,10 @@ async function mandar(lote: ReadonlyMap<string, Recogida>): Promise<ResumenDelLo
         })),
       }),
     });
-    contestado = respuesta.ok ? await leerPulso(respuesta, lecturas.length) : null;
+    estado = respuesta.status;
+    texto = await respuesta.text();
   } catch {
+    if (corte.signal.aborted) return sinPulso(lecturas);
     for (const lectura of lecturas)
       for (const espera of lectura.esperan) espera.rechazar(new TypeError('Failed to fetch'));
     return FALLA;
@@ -148,18 +154,14 @@ async function mandar(lote: ReadonlyMap<string, Recogida>): Promise<ResumenDelLo
     clearTimeout(tope);
   }
 
-  if (respuesta.status === 401 || respuesta.status === 403) {
+  if (estado === 401 || estado === 403) {
     // La sesión se cerró o se revocó: cada lectura recibe esa misma respuesta, como si la hubiera
     // pedido ella.
-    const texto = await respuesta.text().catch(() => '');
-    for (const lectura of lecturas) entregar(lectura, respuesta.status, texto);
+    for (const lectura of lecturas) entregar(lectura, estado, texto);
     return FALLA;
   }
-  if (contestado === null) {
-    apagadoHasta = Date.now() + DESCANSO_TRAS_FALLA_MS;
-    for (const lectura of lecturas) pedirSola(lectura);
-    return NADA;
-  }
+  const contestado = estado === 200 ? leerPulso(texto, lecturas.length) : null;
+  if (contestado === null) return sinPulso(lecturas);
 
   let cambio = false;
   for (const [i, lectura] of lecturas.entries()) {
@@ -177,6 +179,13 @@ async function mandar(lote: ReadonlyMap<string, Recogida>): Promise<ResumenDelLo
     }
   }
   return { resultado: 'bien', actividad: contestado.actividad, cambio };
+}
+
+/** El pulso no sirve por ahora: cada lectura sale sola y se le deja descansar un rato. */
+function sinPulso(lecturas: readonly Recogida[]): ResumenDelLote {
+  apagadoHasta = Date.now() + DESCANSO_TRAS_FALLA_MS;
+  for (const lectura of lecturas) pedirSola(lectura);
+  return SIN_PULSO;
 }
 
 function entregar(lectura: Recogida, estado: number, cuerpo: string): void {
@@ -210,9 +219,7 @@ function guardar(clave: string, { huella, cuerpo }: Guardada): void {
   }
 }
 
-async function leerPulso(respuesta: Response, cuantas: number): Promise<PulsoContestado | null> {
-  // Un corte a media respuesta lanza y se trata como falta de red; un texto que no es JSON, no.
-  const texto = await respuesta.text();
+function leerPulso(texto: string, cuantas: number): PulsoContestado | null {
   try {
     const cuerpo = JSON.parse(texto) as { ok?: unknown; datos?: Partial<PulsoContestado> } | null;
     const lecturas: readonly LecturaContestada[] | undefined = cuerpo?.datos?.lecturas;

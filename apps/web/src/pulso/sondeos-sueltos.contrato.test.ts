@@ -15,7 +15,8 @@ const WEB = process.cwd().endsWith('web') ? process.cwd() : join(process.cwd(), 
 
 const CON_RAZON: Readonly<Record<string, string>> = {
   'heredado/pages/PortalCliente.jsx': 'el teléfono del comensal: para solo si nadie lo toca',
-  'src/portal/carrito-compartido/use-carrito-de-la-mesa.ts': 'igual que el portal',
+  'src/portal/carrito-compartido/use-carrito-de-la-mesa.ts':
+    'igual que el portal; quieto, cada 30 s',
   'src/impresion/CajonEnLaCaja.tsx': 'pregunta a la app del aparato, no al servidor',
   'src/telefono-de-cocina/TelefonoDeCocina.tsx': 'entra con su propio código, sin sesión',
 };

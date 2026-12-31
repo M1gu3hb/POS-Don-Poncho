@@ -204,17 +204,28 @@ export async function escribirAuditoria(tx: Transaccion, fila: FilaAuditoria): P
 /**
  * El instante del último registro de auditoría del negocio, o `null` si no tiene ninguno (DP-35).
  *
- * Lo pide cada aparato en su pulso. Va por el índice `(organizacion_id, created_at desc)`: lee una
- * sola fila, tenga la tabla las que tenga.
+ * Lo pide cada aparato en su pulso. Va por el índice `(organizacion_id, created_at desc)` y lee unas
+ * cuantas filas, tenga la tabla las que tenga. Lo denegado y lo que falló no cuentan: una lectura
+ * que se niega en cada latido deja un registro cada vez, y nadie descansaría nunca.
  */
+const ULTIMOS_REGISTROS = 50;
+
 export async function ultimoRegistroDeAuditoria(
   db: Kysely<Esquema>,
   organizacionId: string,
 ): Promise<Date | null> {
   const fila = await db
-    .selectFrom('auditoria')
+    .selectFrom(
+      db
+        .selectFrom('auditoria')
+        .select(['created_at', 'payload'])
+        .where('organizacion_id', '=', organizacionId)
+        .orderBy('created_at', 'desc')
+        .limit(ULTIMOS_REGISTROS)
+        .as('ultimos'),
+    )
     .select('created_at')
-    .where('organizacion_id', '=', organizacionId)
+    .where(sql<boolean>`coalesce(payload->>'resultado', '') not in ('denegado', 'error')`)
     .orderBy('created_at', 'desc')
     .limit(1)
     .executeTakeFirst();

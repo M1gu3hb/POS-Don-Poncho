@@ -49,6 +49,10 @@ export function ParaLlevarDeHoy() {
     queryFn: () =>
       invocarComando<{ pedidos: readonly PedidoParaLlevar[] }>(RUTA_PARA_LLEVAR_DEL_DIA, {}),
     meta: enVivo(EN_VIVO.alMomento, { enSegundoPlano: true }),
+    // Con la ventana escondida un reintento queda en pausa hasta que vuelva, y con él los avisos:
+    // el siguiente latido ya es el reintento.
+    retry: (veces) => veces < 1 && document.visibilityState === 'visible',
+    retryDelay: 1_000,
   });
   const pedidos = lectura.data?.pedidos;
 

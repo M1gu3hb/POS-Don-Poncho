@@ -1,7 +1,7 @@
 import { onlineManager, type Query, type QueryClient } from '@tanstack/react-query';
 
 import { juntarLecturas, olvidarLote, type ResumenDelLote } from './lote';
-import { esperaDelLatido, leToca, pasoTras } from './ritmo';
+import { LATIDO_SIN_LECTURAS, esperaDelLatido, leToca, pasoTras } from './ritmo';
 
 /**
  * DP-35 · EL PULSO DEL APARATO: un solo reloj para todas las lecturas en vivo.
@@ -57,8 +57,6 @@ async function releerCon(lector: Lector): Promise<void> {
   }
 }
 
-/** Una relectura colgada no detiene el reloj: pasado esto, el latido sigue sin ella. */
-const TOPE_DEL_LATIDO_MS = 15_000;
 /** Al despertar se relee todo, menos lo que se acaba de leer. */
 const RECIEN_LEIDA_MS = 1_000;
 
@@ -91,6 +89,7 @@ export function crearPulso(cliente: QueryClient): { arrancar: () => void; parar:
   let otraVez = false;
   let reloj: ReturnType<typeof setTimeout> | undefined;
   let ultimoTrabajo = 0;
+  let ultimoLatido = 0;
   let ultimaActividad: string | null = null;
   let fallas = 0;
 
@@ -131,9 +130,22 @@ export function crearPulso(cliente: QueryClient): { arrancar: () => void; parar:
     });
   }
 
-  function programar(ms = espera()): void {
+  /**
+   * El reloj despierta cada tres segundos a lo más, aunque falte más para el latido: así una
+   * pantalla que se acaba de abrir y pide un paso más rápido no espera el reloj de la anterior.
+   * Despertar sin que toque no llama a nadie.
+   */
+  function programar(): void {
     clearTimeout(reloj);
-    if (vivo) reloj = setTimeout(() => void latir(false), ms);
+    if (!vivo) return;
+    const falta = Math.max(0, ultimoLatido + espera() - ahora());
+    reloj = setTimeout(
+      () => {
+        if (ahora() >= ultimoLatido + espera()) void latir(false);
+        else programar();
+      },
+      Math.min(falta, LATIDO_SIN_LECTURAS),
+    );
   }
 
   async function latir(todas: boolean): Promise<void> {
@@ -156,6 +168,7 @@ export function crearPulso(cliente: QueryClient): { arrancar: () => void; parar:
       if (tocan.size > 0 && onlineManager.isOnline()) await releer(tocan);
     } finally {
       latiendo = false;
+      ultimoLatido = ahora();
       if (otraVez) {
         otraVez = false;
         void latir(true);
@@ -166,27 +179,16 @@ export function crearPulso(cliente: QueryClient): { arrancar: () => void; parar:
   }
 
   async function releer(tocan: ReadonlySet<Query | Lector>): Promise<void> {
-    let releidas: Promise<unknown> = Promise.resolve();
-    const lote = juntarLecturas(() => {
-      releidas = Promise.all([
-        cliente.refetchQueries(
-          { predicate: (consulta) => tocan.has(consulta) },
-          { cancelRefetch: false },
-        ),
-        ...[...lectores].filter((lector) => tocan.has(lector)).map(releerCon),
-      ]);
+    // Sólo se espera la llamada del pulso. Un reintento o una lectura que salió sola siguen por su
+    // cuenta —la marca de «ocupada» evita pedirlas dos veces— y no atrasan a las demás.
+    const resumen = await juntarLecturas(() => {
+      void cliente.refetchQueries(
+        { predicate: (consulta) => tocan.has(consulta) },
+        { cancelRefetch: false },
+      );
+      for (const lector of lectores) if (tocan.has(lector)) void releerCon(lector);
     });
-    let tope: ReturnType<typeof setTimeout> | undefined;
-    const resumen = await Promise.race([
-      Promise.all([lote, releidas]).then(([r]) => r),
-      new Promise<null>((seguir) => {
-        tope = setTimeout(() => {
-          seguir(null);
-        }, TOPE_DEL_LATIDO_MS);
-      }),
-    ]);
-    clearTimeout(tope);
-    if (resumen !== null) anotar(resumen);
+    anotar(resumen);
   }
 
   function anotar({ resultado, actividad, cambio }: ResumenDelLote): void {
@@ -196,6 +198,11 @@ export function crearPulso(cliente: QueryClient): { arrancar: () => void; parar:
       return;
     }
     fallas = 0;
+    // Si el pulso no sirve no hay cómo saber si se trabaja: mientras tanto no se descansa.
+    if (resultado === 'sin-pulso') {
+      ultimoTrabajo = ahora();
+      return;
+    }
     // Si el servidor no supo decir si hay actividad se supone que sí: descansar de más atrasaría
     // un pedido; descansar de menos sólo cuesta unas llamadas.
     const huboActividad =
@@ -224,6 +231,7 @@ export function crearPulso(cliente: QueryClient): { arrancar: () => void; parar:
       if (vivo) return;
       vivo = true;
       ultimoTrabajo = ahora();
+      ultimoLatido = ahora();
       olvidarLote();
       window.addEventListener('pointerdown', alTocar, EN_LA_CAPTURA);
       window.addEventListener('wheel', alTocar, EN_LA_CAPTURA);

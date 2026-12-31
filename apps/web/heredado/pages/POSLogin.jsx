@@ -383,6 +383,7 @@ export default function POSLogin() {
                   <button
                     key={u.id}
                     onClick={() => {
+                      if (u.id !== selectedUser?.id) freno.soltar();
                       setSelectedUser(u);
                       setPin('');
                       hiddenInputRef.current?.focus();

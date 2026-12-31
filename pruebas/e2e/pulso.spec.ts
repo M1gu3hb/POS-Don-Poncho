@@ -161,5 +161,11 @@ test.describe('el pulso del aparato', () => {
     for (const digito of '99999999') await page.keyboard.press(digito);
     await llamadasEn(page, 1_500);
     expect(intentos).toBe(2);
+
+    // El bloqueo es de esa persona: otra puede entrar en el momento.
+    await page.locator('.user-tile').nth(1).click();
+    await expect(page.getByText(/Podrás teclear en \d+ s/)).toHaveCount(0);
+    for (const digito of '9999') await page.keyboard.press(digito);
+    await expect.poll(() => intentos, { timeout: 3_000 }).toBe(3);
   });
 });

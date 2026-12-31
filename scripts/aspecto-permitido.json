@@ -3387,7 +3387,7 @@
     },
     {
       "archivo": "apps/web/heredado/pages/POSLogin.jsx",
-      "porque": "DP-35 (DP-D242): tras un 429 la entrada deja de mandar PIN durante un minuto y lo dice en el mismo renglón de la instrucción («Demasiados intentos. Podrás teclear en N s»). Sin bloqueo se ve igual que siempre.",
+      "porque": "DP-35 (DP-D242): tras un 429 la entrada deja de mandar PIN durante medio minuto y lo dice en el mismo renglón de la instrucción («Demasiados intentos. Podrás teclear en N s»). Sin bloqueo se ve igual que siempre.",
       "testigos": [
         "+ clase:text-center",
         "+ clase:text-[11px]",

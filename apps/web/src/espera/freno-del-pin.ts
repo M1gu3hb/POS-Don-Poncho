@@ -9,12 +9,14 @@ import { useCallback, useEffect, useRef, useState } from 'react';
  * del restaurante, que comparten los demás aparatos.
  *
  * Dos frenos: entre un PIN equivocado y el siguiente envío pasa al menos un segundo —lo tecleado no
- * se pierde, sólo espera—, y tras un 429 no se manda nada durante un minuto y la pantalla lo dice.
+ * se pierde, sólo espera—, y tras un 429 no se manda nada durante medio minuto —el bloqueo
+ * más corto del servidor— y la pantalla lo dice. El bloqueo es de UNA persona: al elegir otro nombre
+ * el freno se suelta, o el error de uno dejaría sin entrar a los demás.
  * Los límites del servidor no cambian; éste sólo evita insistirle.
  */
 
 export const PAUSA_TRAS_FALLO_MS = 1_000;
-export const PAUSA_TRAS_BLOQUEO_MS = 60_000;
+export const PAUSA_TRAS_BLOQUEO_MS = 30_000;
 const HTTP_DEMASIADOS_INTENTOS = 429;
 
 export interface FrenoDelPin {
@@ -23,6 +25,8 @@ export interface FrenoDelPin {
   /** Se resuelve cuando ya se puede mandar el siguiente intento. */
   readonly turno: () => Promise<void>;
   readonly trasElFallo: (error: unknown) => void;
+  /** Va a entrar otra persona: el bloqueo de la anterior no es suyo. */
+  readonly soltar: () => void;
 }
 
 export function pausaTras(error: unknown): number {
@@ -33,16 +37,17 @@ export function pausaTras(error: unknown): number {
 export function useFrenoDelPin(): FrenoDelPin {
   const libreEn = useRef(0);
   const [segundos, setSegundos] = useState(0);
+  const frenado = segundos > 0;
 
   useEffect(() => {
-    if (segundos === 0) return undefined;
-    const reloj = setTimeout(() => {
+    if (!frenado) return undefined;
+    const reloj = setInterval(() => {
       setSegundos(Math.max(0, Math.ceil((libreEn.current - performance.now()) / 1_000)));
     }, 1_000);
     return () => {
-      clearTimeout(reloj);
+      clearInterval(reloj);
     };
-  }, [segundos]);
+  }, [frenado]);
 
   const turno = useCallback(async (): Promise<void> => {
     const falta = libreEn.current - performance.now();
@@ -55,5 +60,10 @@ export function useFrenoDelPin(): FrenoDelPin {
     if (pausa === PAUSA_TRAS_BLOQUEO_MS) setSegundos(pausa / 1_000);
   }, []);
 
-  return { segundos, turno, trasElFallo };
+  const soltar = useCallback((): void => {
+    libreEn.current = 0;
+    setSegundos(0);
+  }, []);
+
+  return { segundos, turno, trasElFallo, soltar };
 }

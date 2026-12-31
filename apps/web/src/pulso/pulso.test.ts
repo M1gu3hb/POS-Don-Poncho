@@ -38,7 +38,6 @@ let actividad: string | null;
 let ventas: readonly unknown[];
 let modo: 'bien' | 'sin-red' | 'rota' | 'sin-sesion' | 'colgada';
 let llamadas: { ruta: string; lecturas?: LecturaPedida[] }[];
-let soltar: (() => void)[];
 
 const delPulso = () => llamadas.filter((l) => l.ruta === '/api/pulso');
 const directas = () => llamadas.filter((l) => l.ruta !== '/api/pulso');
@@ -67,7 +66,6 @@ function servidor(ruta: string, init: RequestInit): Promise<Response> {
       init.signal?.addEventListener('abort', () => {
         rechazar(new DOMException('', 'AbortError'));
       });
-      soltar.push(() => undefined);
     });
   return Promise.resolve(
     Response.json({
@@ -122,7 +120,6 @@ beforeEach(() => {
   ventas = [{ id: 'a' }];
   modo = 'bien';
   llamadas = [];
-  soltar = [];
   cliente = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
   pulso = crearPulso(cliente);
   pulso.arrancar();
@@ -297,16 +294,50 @@ describe('el pulso del aparato (DP-35)', () => {
     expect(a.getCurrentResult().error).toMatchObject({ codigo: 'NO_AUTENTICADO', estado: 401 });
   });
 
-  it('una llamada colgada se corta a los 10 s y el reloj sigue', async () => {
+  it('si el pulso se cuelga, a los 10 s las lecturas salen solas, también las del cobro', async () => {
     const a = caja();
+    let leidas = 0;
+    const dejar = seguirElPulso(async () => {
+      await api.entidades.Mesa.list();
+      leidas += 1;
+    }, EN_VIVO.alMomento);
     await pasar(100);
     modo = 'colgada';
-    await pasar(3_100);
-    expect(soltar).toHaveLength(1);
-    modo = 'bien';
     ventas = [];
-    await pasar(12_000);
+    await pasar(13_500);
     expect(a.getCurrentResult().data).toEqual([]);
+    expect(leidas).toBe(1);
+    await pasar(20_000);
+    expect(leidas).toBeGreaterThanOrEqual(6);
+    dejar();
+  });
+
+  it('con el pulso roto toda la tarde nadie se duerme: no hay cómo saber si se trabaja', async () => {
+    const a = caja();
+    modo = 'rota';
+    await pasar(120 * MINUTO);
+    ventas = [{ id: 'a' }, { id: 'b' }];
+    await pasar(3_500);
+    expect(a.getCurrentResult().data).toHaveLength(2);
+  });
+
+  it('una pantalla recién abierta no espera el reloj de la anterior', async () => {
+    mirar('menu', () => api.entidades.Mesa.list(), EN_VIVO.deVezEnCuando);
+    await pasar(5_000);
+    const a = caja();
+    await pasar(100);
+    ventas = [];
+    await pasar(4_600);
+    expect(a.getCurrentResult().data).toEqual([]);
+  });
+
+  it('una lectura que falla no atrasa a las demás', async () => {
+    caja();
+    mirar('mala', () => Promise.reject(new Error('x')), EN_VIVO.alMomento);
+    await pasar(3_100);
+    llamadas = [];
+    await pasar(30_000);
+    expect(delPulso().length).toBeGreaterThanOrEqual(9);
   });
 
   it('una lectura cancelada no arrastra a las demás', async () => {
