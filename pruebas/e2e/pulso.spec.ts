@@ -153,6 +153,8 @@ test.describe('el pulso del aparato', () => {
     await page.keyboard.press('Backspace');
     for (const digito of '9999') await page.keyboard.press(digito);
     await expect.poll(() => intentos).toBe(1);
+    // Con un intento en camino el teclado no recibe dígitos: se teclea cuando vuelve.
+    await expect(page.getByRole('button', { name: '9', exact: true })).toBeEnabled();
 
     estado = 429;
     for (const digito of '9999') await page.keyboard.press(digito);
