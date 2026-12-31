@@ -21,9 +21,10 @@ import {
   type EstadoParaLlevar,
   type PedidoParaLlevar,
 } from './pedidos-para-llevar';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /** La cocina avisa al momento; la caja se entera en pocos segundos, sin Realtime. */
-const CADA_CUANTO_SE_RELEE = 4_000;
 export const CLAVE_PARA_LLEVAR_DEL_DIA = ['para_llevar_del_dia'] as const;
 
 function mensajeDe(error: unknown, siNo: string): string {
@@ -47,8 +48,7 @@ export function ParaLlevarDeHoy() {
     queryKey: CLAVE_PARA_LLEVAR_DEL_DIA,
     queryFn: () =>
       invocarComando<{ pedidos: readonly PedidoParaLlevar[] }>(RUTA_PARA_LLEVAR_DEL_DIA, {}),
-    refetchInterval: CADA_CUANTO_SE_RELEE,
-    refetchIntervalInBackground: true,
+    meta: enVivo(EN_VIVO.alMomento, { enSegundoPlano: true }),
   });
   const pedidos = lectura.data?.pedidos;
 

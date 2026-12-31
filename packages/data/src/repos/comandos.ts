@@ -1,8 +1,9 @@
 import 'server-only';
 
-import { sql } from 'kysely';
+import { sql, type Kysely } from 'kysely';
 
 import type { Transaccion } from '../cliente.ts';
+import type { Esquema } from '../esquema.ts';
 
 /**
  * Lo que el envoltorio `comando()` necesita de Postgres (F1.1-A-01).
@@ -198,6 +199,26 @@ export async function escribirAuditoria(tx: Transaccion, fila: FilaAuditoria): P
       correlation_id: fila.correlationId,
     })
     .execute();
+}
+
+/**
+ * El instante del último registro de auditoría del negocio, o `null` si no tiene ninguno (DP-35).
+ *
+ * Lo pide cada aparato en su pulso. Va por el índice `(organizacion_id, created_at desc)`: lee una
+ * sola fila, tenga la tabla las que tenga.
+ */
+export async function ultimoRegistroDeAuditoria(
+  db: Kysely<Esquema>,
+  organizacionId: string,
+): Promise<Date | null> {
+  const fila = await db
+    .selectFrom('auditoria')
+    .select('created_at')
+    .where('organizacion_id', '=', organizacionId)
+    .orderBy('created_at', 'desc')
+    .limit(1)
+    .executeTakeFirst();
+  return fila?.created_at ?? null;
 }
 
 /** Extrae el SQLSTATE de un error de `pg` sin suponer su forma. */

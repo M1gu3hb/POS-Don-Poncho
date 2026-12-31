@@ -104,8 +104,14 @@ function configuracion(cadena: string): pg.PoolConfig {
      *
      * Con el tiempo de reposo por debajo del suyo, el que cierra somos nosotros,
      * y una conexión que se cierra ordenadamente no deja un socket a medias.
+     *
+     * DP-35 · Y ahora 2 s. `attachDatabasePool` mantiene viva la función hasta que el pool cierra
+     * sus conexiones, y Vercel cobra la memoria de ese rato: con 10 s, un aparato que preguntaba
+     * cada 2 s tenía la función encendida —y cobrando— las 24 horas. Con 2 s, en servicio las
+     * conexiones se siguen reusando entre un aparato y otro; en reposo la función se apaga entre
+     * latidos.
      */
-    idleTimeoutMillis: 10_000,
+    idleTimeoutMillis: 2_000,
     /**
      * Y el `keepAlive`, para lo que el tiempo de reposo no cubre.
      *

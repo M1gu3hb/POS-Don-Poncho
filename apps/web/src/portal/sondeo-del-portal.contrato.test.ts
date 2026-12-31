@@ -30,7 +30,7 @@ describe('el sondeo del portal del comensal', () => {
 
   it('la consulta pública lo usa y se refresca al volver a la pantalla', () => {
     const consulta = consultaDelPortal();
-    expect(consulta).toContain('refetchInterval: SONDEO_DEL_PORTAL_MS,');
+    expect(consulta).toContain('refetchInterval: enUso ? SONDEO_DEL_PORTAL_MS : false,');
     expect(consulta).toContain('refetchOnWindowFocus: true,');
   });
 });

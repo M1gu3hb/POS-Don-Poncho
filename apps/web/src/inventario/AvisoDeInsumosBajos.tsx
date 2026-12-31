@@ -8,6 +8,8 @@ import Link from 'next/link';
 import { invocarComando } from '~/cliente/api';
 
 import { RUTA_DEL_AVISO, textoDelAviso, type AvisoDelServidor } from './aviso-de-insumos-bajos.ts';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /**
  * DP-22 · EL AVISO DE INSUMO BAJO en el Tablero (DP-D159): «N insumos por debajo de su mínimo», con los
@@ -22,7 +24,7 @@ export function AvisoDeInsumosBajos() {
       invocarComando<AvisoDelServidor>('/api/inventario/insumos-bajos', {}, { signal }),
     placeholderData: (anterior) => anterior,
     staleTime: 5_000,
-    refetchInterval: 30_000,
+    meta: enVivo(EN_VIVO.deVezEnCuando),
   });
   if (lectura.isError && lectura.data === undefined)
     return (

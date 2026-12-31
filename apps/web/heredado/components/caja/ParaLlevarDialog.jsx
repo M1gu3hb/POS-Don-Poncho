@@ -31,6 +31,8 @@ import {
   porcionesQueNoSeVendenAviso,
   renglonParaElComando,
 } from '~/restaurante/toma-de-pedido/renglon-para-el-comando';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /** El borrador del pedido para llevar es uno por persona en este aparato. */
 export const ORDEN_DEL_BORRADOR_PARA_LLEVAR = 'para-llevar';
@@ -71,7 +73,7 @@ export default function ParaLlevarDialog({
     queryFn: () => api.entidades.ProductoTerminado.filter({ activo: true, visible_en_pos: true }),
     placeholderData: (prev) => prev,
     staleTime: 5000,
-    refetchInterval: 30_000,
+    meta: enVivo(EN_VIVO.deVezEnCuando),
     enabled: open,
   });
   const { data: categorias = [] } = useQuery({

@@ -162,6 +162,8 @@ import {
 import { frasePorSolicitud, getAlertConfig, speak } from '@/lib/voiceAlert';
 import { sonar, sonarAntesDeHablar } from '~/sonidos/gestor';
 import { folioVisible } from '@morphiqpos/domain/venta';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 // Hook simple para detectar móvil
 const useIsMobile = () => {
@@ -284,7 +286,7 @@ function Mesero() {
     queryKey: ['solicitudes_qr_mesero_count'],
     queryFn: () => api.entidades.SolicitudQR.filter({ estado: 'pendiente' }),
     initialData: [],
-    refetchInterval: 6000,
+    meta: enVivo(EN_VIVO.seguido),
     enabled: config?.portal_qr_activo === true,
   });
   // Cuenta filtrada según asignación
@@ -385,7 +387,7 @@ function Mesero() {
     // `placeholderData` es siempre el de ESTA consulta, nunca la lista con las de baja.
     queryKey: claves.mesas.activas(),
     queryFn: () => api.entidades.Mesa.filter({ activo: true }),
-    refetchInterval: 5000,
+    meta: enVivo(EN_VIVO.seguido),
     placeholderData: (prev) => prev,
     staleTime: 3000,
   });
@@ -400,7 +402,7 @@ function Mesero() {
         '-created_date',
         300,
       ),
-    refetchInterval: 5000,
+    meta: enVivo(EN_VIVO.seguido),
     placeholderData: (prev) => prev,
     staleTime: 3000,
   });
@@ -420,7 +422,7 @@ function Mesero() {
       return Array.isArray(arr) ? arr : [];
     },
     enabled: !!ventaIdDeLaMesa,
-    refetchInterval: 1500,
+    meta: enVivo(EN_VIVO.alMomento),
     staleTime: 1500,
     placeholderData: (prev) => prev,
   });
@@ -478,7 +480,7 @@ function Mesero() {
     staleTime: 5000,
     // DP-15 · Lo que la cocina marca «agotado del día» se ve aquí en menos de medio minuto (y el
     // servidor lo niega de todos modos al enviar).
-    refetchInterval: 30_000,
+    meta: enVivo(EN_VIVO.deVezEnCuando),
   });
   // QA1-4 (DP-13.5): el puente no trae las opciones del platillo; sin ellas el diálogo de
   // opciones no se abría y la quesadilla salía a cocina sin su relleno obligatorio.

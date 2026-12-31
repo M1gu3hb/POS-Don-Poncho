@@ -2,6 +2,9 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 
+import { seguirElPulso } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
+
 import {
   alUsarEsa,
   propinaDeOtraPantalla,
@@ -12,13 +15,11 @@ import {
 /**
  * LA PROPINA DE LA CUENTA QUE SE ESTÁ COBRANDO, AL DÍA (DP-21 · Bloque 4 · O8).
  *
- * Mientras la Caja tiene un cobro abierto, relee esa cuenta cada dos segundos y medio. Si la
+ * Mientras la Caja tiene un cobro abierto, relee esa cuenta con el pulso del aparato (DP-35). Si la
  * propina la decidió otra pantalla (los comensales en el portal, el mesero), entrega un aviso
  * para interrumpir a quien cobra; si sólo cambió la versión, la actualiza sin molestar. Lo que
  * se decide con lo leído vive en `propina-en-la-caja.ts`, que es puro y tiene sus pruebas.
  */
-
-const CADA_MS = 2_500;
 
 interface CuentaEnCobro extends PropinaALaVista {
   readonly id?: string | null | undefined;
@@ -90,12 +91,10 @@ export function usePropinaAlDia(opciones: {
         vivo.current.alCambiar({ version: releida.version });
       }
     };
-    const reloj = window.setInterval(() => {
-      void releer();
-    }, CADA_MS);
+    const dejarDeSeguir = seguirElPulso(releer, EN_VIVO.alMomento);
     return () => {
       vigente = false;
-      window.clearInterval(reloj);
+      dejarDeSeguir();
     };
   }, [ordenId, pausada, hayAviso]);
 

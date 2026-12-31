@@ -31,6 +31,7 @@
 
 import { negocioParaEntrar, rutaDeEmpleados } from '~/cliente/entrada';
 import { idAlAzar } from '~/cliente/id-al-azar';
+import { enLote } from '~/pulso/lote';
 
 /** Las seis operaciones que su código usa, con su semántica exacta. */
 /** Un rango cerrado sobre un campo de fecha. Los dos extremos son inclusivos. */
@@ -102,15 +103,18 @@ async function pedir<T>(ruta: string, cuerpo: unknown, clave?: string): Promise<
   };
   if (clave !== undefined) cabeceras['idempotency-key'] = clave;
 
+  const escrito = JSON.stringify(cuerpo);
   let respuesta: Response;
   try {
-    respuesta = await fetch(ruta, {
+    // DP-35: si el pulso está juntando sus lecturas, ésta viaja con ellas.
+    respuesta = await (enLote(ruta, escrito) ??
+      fetch(ruta, {
       method: 'POST',
       headers: cabeceras,
-      body: JSON.stringify(cuerpo),
+      body: escrito,
       // La cookie de sesión es `HttpOnly`: la adjunta el navegador, no el script.
       credentials: 'same-origin',
-    });
+    }));
   } catch {
     // SIN RESPUESTA (cierre del 21-10): la caja enseñaba el texto del navegador —«Failed to
     // fetch»— cuando lo único que importa es que pudo hacerse y que repetir es seguro (la

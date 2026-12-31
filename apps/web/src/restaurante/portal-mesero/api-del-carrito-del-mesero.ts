@@ -4,6 +4,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import { invocarComando } from '~/cliente/api';
 import type { EstadoDelCarrito } from '~/portal/carrito-compartido/carrito-de-la-mesa';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /**
  * EL CARRITO DEL PORTAL EN MODO MESERO (DP-12.2) · las llamadas, dentro de la sesión del mesero.
@@ -29,8 +31,6 @@ export interface CarritoParaElMesero {
 /** Por la mesa que el mesero tiene abierta, o por el QR que escaneó. */
 export type MesaBuscada = { readonly mesaId: string } | { readonly qr: string };
 
-const SONDEO_MS = 3_000;
-
 export function claveDelCarritoDelMesero(buscada: MesaBuscada | null) {
   return ['carrito_del_portal_para_el_mesero', buscada] as const;
 }
@@ -46,8 +46,8 @@ export function useCarritoDelMesero(buscada: MesaBuscada | null) {
         signal,
       }),
     enabled: buscada !== null,
-    refetchInterval: SONDEO_MS,
-    staleTime: SONDEO_MS / 2,
+    meta: enVivo(EN_VIVO.alMomento),
+    staleTime: EN_VIVO.alMomento / 2,
   });
   return {
     datos: consulta.data ?? null,

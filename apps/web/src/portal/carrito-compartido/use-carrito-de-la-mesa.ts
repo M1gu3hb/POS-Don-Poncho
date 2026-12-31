@@ -25,6 +25,8 @@ import {
   type ResultadoDelEnvio,
 } from './carrito-de-la-mesa';
 
+import { useTelefonoEnUso } from '~/portal/telefono-en-uso';
+
 /** Cada cuánto mira el teléfono el carrito de su mesa. */
 const SONDEO_MS = 2_500;
 
@@ -108,11 +110,12 @@ async function conTelefono<T>(
 export function useCarritoDeLaMesa(token: string, activo: boolean): CarritoDeLaMesa {
   const clienteDeConsultas = useQueryClient();
   const clave = ['carrito_de_la_mesa', token];
+  const enUso = useTelefonoEnUso();
   const consulta = useQuery({
     queryKey: clave,
     queryFn: () => lecturaDelSondeo(token),
     enabled: activo && token !== '',
-    refetchInterval: SONDEO_MS,
+    refetchInterval: enUso ? SONDEO_MS : false,
     staleTime: SONDEO_MS / 2,
   });
   const rondaVista = useRef<number | null>(null);

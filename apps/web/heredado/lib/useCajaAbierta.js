@@ -2,6 +2,8 @@
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/cliente';
 import { leerPendienteDeCorte } from '~/caja/corte-pendiente';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /**
  * Hook compartido — fuente única de verdad para "¿hay caja abierta?".
@@ -43,7 +45,7 @@ export function useCajaAbierta({ deEstaTerminal = false } = {}) {
   } = useQuery({
     queryKey: ['cortes_caja_estado'],
     queryFn: () => api.entidades.CorteCaja.list('-created_date', 50),
-    refetchInterval: 8000,
+    meta: enVivo(EN_VIVO.tranquilo),
     staleTime: 4000,
     placeholderData: (prev) => prev, // mantener datos previos durante refetch
   });
@@ -51,13 +53,13 @@ export function useCajaAbierta({ deEstaTerminal = false } = {}) {
   // La sesión de caja de ESTA terminal, según el servidor. Sólo la piden las pantallas
   // que cobran: `caja.estado` es de los roles de caja. Su llave CUELGA de
   // `cortes_caja_estado` para que abrir, cortar o cerrar la caja —que invalidan esa
-  // llave— la refresquen también, en vez de esperar a los 8 s del intervalo.
+  // llave— la refresquen también, en vez de esperar al pulso.
   const { data: deLaTerminal, isPending: terminalPendiente, refetch: refetchTerminal } = useQuery({
     queryKey: ['cortes_caja_estado', 'de_esta_terminal'],
     queryFn: () => api.comandos.ejecutar('/api/caja/estado', {}),
     enabled: deEstaTerminal,
-    // DP-18: las cajas de los otros aparatos se ven sin recargar: cada 4 s y al volver a la pestaña.
-    refetchInterval: 4000,
+    // DP-18: las cajas de los otros aparatos se ven sin recargar: solas (DP-35) y al volver a la pestaña.
+    meta: enVivo(EN_VIVO.seguido),
     refetchOnWindowFocus: true,
     staleTime: 2000,
     placeholderData: (prev) => prev,
@@ -128,7 +130,7 @@ export function useCajaAbierta({ deEstaTerminal = false } = {}) {
     fondoEsperado: fondoEsperadoSeguro,
     ultimoCierre,
     // Forzar refetch puntual (p.ej. justo antes de "Solicitar cuenta")
-    // para no depender solo del refetchInterval de 8s.
+    // para no depender solo del pulso.
     refetch: deEstaTerminal
       ? async () => {
           await refetchTerminal();

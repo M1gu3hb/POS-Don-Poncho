@@ -14,6 +14,8 @@ import {
   hayQueEntregar,
   resumenPorEstacion,
 } from '~/restaurante/avance-por-estacion';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /**
  * DP-24 · 4.2 · «Listo para recoger» dentro de la mesa activa, una tarjeta POR ESTACIÓN.
@@ -65,7 +67,7 @@ export default function ListosParaRecogerCard({ ventaId, onAfterEntregar }) {
       return Array.isArray(arr) ? arr : [];
     },
     enabled: !!ventaId,
-    refetchInterval: 1500,
+    meta: enVivo(EN_VIVO.alMomento),
     staleTime: 1500,
     placeholderData: (prev) => prev,
   });

@@ -7,6 +7,8 @@ import type { ReactNode } from 'react';
 
 import { leerPendienteDeCorte } from '~/caja/corte-pendiente.ts';
 import { invocarComando } from '~/cliente/api';
+import { enVivo } from '~/pulso/pulso';
+import { EN_VIVO } from '~/pulso/ritmo';
 
 /**
  * DP-26 · El tablero del dueño, administrador y gerente avisa de la caja que sigue abierta de un
@@ -28,7 +30,7 @@ export function AvisoDeCajaSinCortar({
     queryKey: ['cortes_caja_estado', 'pendiente_del_tablero'],
     queryFn: () => invocarComando<unknown>('/api/caja/estado', {}),
     enabled: visible,
-    refetchInterval: 30_000,
+    meta: enVivo(EN_VIVO.deVezEnCuando),
     staleTime: 10_000,
     retry: false,
   });
